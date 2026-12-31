@@ -926,8 +926,8 @@ const NO_CREDITS = /\bout of (usage credits|extra usage)\b/i;
 function usedUp(text, who, clock) {
   const [hit, kind = '', named = ''] = USED_UP.exec(text) || [];
   if (!hit) return '';
-  const model = named || (/^(?:weekly|usage|session|\d.*|.*(?:org|monthly|daily).*)$/i.test(kind) ? '' : kind);
-  const stretch = /^(?:\d+[- ]hour|session)$/i.test(kind) ? kind.toLowerCase().replace(' ', '-') : '';
+  const model = named || (/^(?:weekly|usage|session|\d.*|.*(?:hour|org|monthly|daily).*)$/i.test(kind) ? '' : kind);
+  const stretch = /^(?:(?:\d+|[a-z]+)[- ]hour|session)$/i.test(kind) ? kind.toLowerCase().replace(' ', '-') : '';
   const [back, day, hour, half, zone] = BACK_AT.exec(text) || [];
   // The Mac's clock now, and by what it reads rather than what the zone is called.
   const away = zone && !sameClock(zone, clock || macZone());

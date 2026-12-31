@@ -315,6 +315,8 @@ describe('Everything else that is read on the glass', () => {
     assert.equal(plainError(fiveHours, 'claude', 'America/Denver'), shown.replace('8 am.', '8 am in Chicago.'));
     assert.equal(plainError("You've hit your 5-hour limit · resets 8am", 'claude'), 'You’ve used up Claude’s 5-hour limit. It’s back at 8 am.');
     assert.equal(plainError("You've hit your session limit · resets 3pm", 'claude'), 'You’ve used up Claude’s session limit. It’s back at 3 pm.');
+    // Spelled out, the way the help pages write it, it is still no model’s name.
+    assert.equal(plainError("You've hit your five-hour limit · resets 3pm", 'claude'), 'You’ve used up Claude’s five-hour limit. It’s back at 3 pm.');
   });
 
   it('asks the Mac where it is each time, and never the hour the server started', () => {
