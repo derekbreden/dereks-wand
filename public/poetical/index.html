@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f3e9">
+  <meta name="apple-mobile-web-app-title" content="Poetical">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Poetical · Poetic I</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="defs" aria-hidden="true">
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21C6 17 2 12 2 8C2 2 9 1 12 6C15 1 22 2 22 8C22 12 18 17 12 21Z"/><path d="M3 11h5l2-3 3 7 2-4h6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="7" width="13" height="15" rx="2"/><path d="M4 17H3V4a2 2 0 0 1 2-2h10v1"/></symbol>
+    <symbol id="i-mark" viewBox="0 0 24 24"><path d="M21 15a9 9 0 1 1-1.2-8M21 2v6h-6M12 7v5l3 2"/></symbol>
+    <symbol id="i-new" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 10h11a6 6 0 0 1 0 12h-3M9 4l-6 6 6 6"/></symbol>
+  </svg>
+  <header>
+    <div class="brand">
+      <img src="./icon.svg" width="44" height="44" alt="">
+      <h1>Poetical</h1>
+      <span class="sounds">Poetic I <i>~</i> poetic eye</span>
+    </div>
+    <nav aria-label="Notebook">
+      <button id="why"><svg><use href="#i-mark"/></svg>Why</button>
+      <button id="drafts">Drafts</button>
+      <button id="new" aria-label="New draft"><svg><use href="#i-new"/></svg><span>New</span></button>
+    </nav>
+  </header>
+  <main>
+    <div class="page">
+      <section aria-labelledby="original-label">
+        <div class="row">
+          <label class="label" id="original-label" for="source">Original</label>
+          <button id="sample" class="quiet">Try a line</button>
+          <button id="speak" class="dark"><svg><use href="#i-mic"/></svg>Speak</button>
+        </div>
+        <textarea id="source" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"
+          placeholder="Write a line…" rows="3"></textarea>
+        <details id="takes" hidden><summary>First transcripts</summary><div></div></details>
+      </section>
+      <div class="divider" aria-hidden="true">
+        <svg viewBox="0 0 56 24"><path d="M0 12h19l4-6 5 14 5-17 4 9h19"/></svg>
+      </div>
+      <section aria-labelledby="reading-label">
+        <div class="row">
+          <h2 class="label" id="reading-label">Reading</h2>
+          <button id="undo" title="Undo a reading" aria-label="Undo a reading"><svg><use href="#i-undo"/></svg></button>
+          <button id="reset" class="quiet">Original</button>
+          <button class="outline" id="copy"><svg><use href="#i-copy"/></svg>Copy</button>
+        </div>
+        <div id="reading" aria-label="Choose a word to refine it" role="group"></div>
+        <div class="foot"><span id="help">Tap a word to change its spelling or the space after it.</span></div>
+      </section>
+    </div>
+    <aside>
+      <section id="refine" aria-label="Refine the selected word">
+        <div class="row">
+          <h2 class="label">Spelling</h2>
+          <button id="prev" aria-label="Previous word">‹</button>
+          <button id="next" aria-label="Next word">›</button>
+        </div>
+        <div id="choices"></div>
+        <form id="alternative" hidden>
+          <input id="spelling" aria-label="Another spelling" required spellcheck="false" autocorrect="off" autocapitalize="off">
+          <button class="dark">Use</button>
+        </form>
+        <div class="row" id="space">
+          <span class="label">Space after</span>
+          <button id="minus" class="round" aria-label="One less space">−</button>
+          <output id="count" aria-live="polite"></output>
+          <button id="plus" class="round" aria-label="One more space">+</button>
+        </div>
+        <button id="follow" class="quiet" hidden></button>
+      </section>
+      <section id="pace" aria-labelledby="pace-title">
+        <div class="row">
+          <h2 id="pace-title">Heartbeat</h2>
+          <button id="beat"><svg><use href="#i-heart"/></svg>Tap beat</button>
+        </div>
+        <div class="slider-row">
+          <input type="range" id="bpm" min="40" max="200" value="72" aria-label="Beats per minute">
+          <span><output id="tempo">72</output> bpm</span>
+        </div>
+        <p id="pace-note">Set the pace, then tap once per word to space your line.</p>
+        <button id="timing" class="outline">Tap through the words</button>
+      </section>
+    </aside>
+  </main>
+  <footer><span>Poetic I <i>~</i> poetic eye</span><div id="activityHistory"><button class="quiet" id="activityToggle" type="button">Pause history</button>
+    <output id="activityStatus"></output></div><span id="saved"></span></footer>
+  <div id="notice" role="status" aria-live="polite" hidden></div>
+  <dialog id="panel" aria-labelledby="dialog-title">
+    <div class="row dialog-head">
+      <h2 id="dialog-title"></h2>
+      <button aria-label="Close" id="close"><svg><use href="#i-close"/></svg></button>
+    </div>
+    <div id="contents"></div>
+  </dialog>
+  <noscript>Open Poetical with JavaScript enabled to write and keep your drafts.</noscript>
+</body>
+</html>

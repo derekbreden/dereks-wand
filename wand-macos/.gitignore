@@ -1,0 +1,13 @@
+.DS_Store
+DereksWand.xcodeproj/xcuserdata/
+DereksWand.xcodeproj/project.xcworkspace/xcuserdata/
+build/
+DerivedData/
+
+.build/
+*.xcodeproj/
+*.xcworkspace/
+*.xcconfig
+*.mobileprovision
+*.p8
+*.p12

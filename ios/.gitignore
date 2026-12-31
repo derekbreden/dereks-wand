@@ -1,0 +1,15 @@
+.DS_Store
+Packages/ThinkCore/.build/
+Packages/ThinkCore/.swiftpm/
+Think.xcodeproj/xcuserdata/
+Think.xcodeproj/project.xcworkspace/xcuserdata/
+build/
+DerivedData/
+
+.build/
+*.xcodeproj/
+*.xcworkspace/
+*.xcconfig
+*.mobileprovision
+*.p8
+*.p12

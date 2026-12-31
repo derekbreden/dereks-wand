@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { createOrderStore, textForEngine } from '../server/orders.mjs';
+import { noteWriter } from '../server/feedback.mjs';
+import { renderUserText, wordChanges, together, choosing, Wand } from '../public/wand.js';
+
+test('a repeat, an omission and a rewrite on one use all reach him, independently', t => {
+  const stateDir = mkdtempSync(join(tmpdir(), 'readings-'));
+  const store = createOrderStore({stateDir,transcriptIndex:null});
+  const writer = noteWriter(stateDir);
+  t.after(() => { writer.close(); store.close(); rmSync(stateDir,{recursive:true,force:true}); });
+  const text = '> 🐕 Same words\n\nSame words. Same words.\n\n(\nKeep the ending.';
+  const castID = randomUUID(), sessionId = randomUUID(), runId = randomUUID();
+  store.record({engine:'codex',sessionId,runId}, text,{castID});
+  const cast = writer.find({castID});
+  const mark = (kind,other={}) => writer.mark(cast,text,{kind,phrase:'Same words',occurrence:2,note:'Here is why '+kind,...other});
+  const read = () => store.restore('codex',sessionId,[{role:'user',text,clientId:castID}])[0];
+  mark('repeat'); mark('keep'); mark('rewrite',{replacement:'This <one>'});
+  assert.equal(read().feedback.tokens.length,3);
+  mark('implicit');
+  const msg = read();
+  assert.equal(msg.text,text);
+  assert.equal(textForEngine(text,msg),text);
+  assert.deepEqual(store.changes(runId,0).at(-1).feedback,msg.feedback);
+  const edits = wordChanges(text,msg.feedback);
+  assert.equal(edits.length,2);
+  assert.deepEqual(edits[0].notes.sort(),['Here is why implicit','Here is why repeat','Here is why rewrite']);
+  assert.equal(together(text,edits,new Set()),text);
+  assert.equal(together(text,edits,new Set([text.lastIndexOf('Same')])),text.replace('words. Same words.', 'words. This <one>.'));
+  const html = renderUserText(text,[],[],[],msg.feedback);
+  assert.match(html,/data-review-changes/);
+  assert.doesNotMatch(html,/This <one>/);
+  let popup;
+  Wand.prototype.openFeedback.call({panelFor:(_title,body)=>{popup=body;}},msg,text.lastIndexOf('Same'));
+  assert.match(popup,/This &lt;one&gt;/);
+  assert.match(popup,/why repeat/);
+  assert.throws(()=>mark('rewrite',{replacement:'  '}),/different wording/);
+  mark('clear',{layer:'rewrite'});
+  assert.equal(read().feedback.tokens.length,2);
+  assert.equal(wordChanges(text,read().feedback)[0].after,'');
+  mark('clear',{layer:'judgment'});
+  assert.equal(read().feedback.tokens[0].repeat,true);
+  assert.equal(wordChanges(text,read().feedback).length,0);
+});
+
+test('the costs of two cuts can be seen separately and together, without moving the quote', () => {
+  const text = '> (a) general (one)\n\n(\naudience is (a) general (one) for this.';
+  const tokens = ['(one)','(a)'].map(w=>({start:text.lastIndexOf(w),end:text.lastIndexOf(w)+w.length,kind:'implicit'}));
+  const edits = wordChanges(text,{tokens});
+  const apply = (...ids) => together(text,edits,new Set(ids.map(i=>edits[i].id)));
+  assert.equal(apply(),text);
+  assert.equal(apply(0),text.replace('is (a) general','is general'));
+  assert.equal(apply(1),text.replace('(one) for','for'));
+  assert.equal(apply(1,0),text.replace('is (a) general (one)','is general'));
+  assert.equal(apply(),text);
+  assert.deepEqual(wordChanges('🌊 é',{tokens:[{kind:'implicit',start:1,end:2},{kind:'implicit',start:3,end:4}]}),[]);
+});
+
+test('on his actual wording, the two omissions and the whole replacement can each be tried in either order', () => {
+  const text='audience is (a) general (one) I may attempt to pursuade';
+  const token=(word,kind='implicit')=>({start:text.indexOf(word),end:text.indexOf(word)+word.length,kind});
+  const edits=wordChanges(text,{tokens:[{...token(text.slice(12),'rewrite'),replacement:'general. I may attempt to pursuade them'},token('(a)'),token('(one)')]});
+  const [a,one,both]=edits;
+  let choice=new Set();
+  const tryIt=e=>together(text,edits,choice=choosing(edits,choice,e));
+  assert.equal(tryIt(one),'audience is (a) general I may attempt to pursuade');
+  assert.equal(tryIt(a),'audience is general I may attempt to pursuade');
+  assert.equal(tryIt(both),'audience is general. I may attempt to pursuade them');
+  assert.equal(tryIt(a),'audience is general (one) I may attempt to pursuade');
+  assert.equal(tryIt(one),'audience is general I may attempt to pursuade');
+});

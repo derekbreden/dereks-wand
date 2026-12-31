@@ -1,0 +1,39 @@
+name: DereksWand
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: false
+
+packages:
+  ThinkCore:
+    path: ../ios/Packages/ThinkCore
+
+targets:
+  DereksWand:
+    type: application
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: ../native
+      - path: ../glass
+      - path: DereksWand
+        excludes:
+          - Resources/Info.plist
+          - Resources/DereksWand.entitlements
+    dependencies:
+      - package: ThinkCore
+        product: ThinkCore
+    settings:
+      base:
+        PRODUCT_NAME: "Dereks Wand"
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.think.macos
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: DereksWand/Resources/Info.plist
+        CODE_SIGN_ENTITLEMENTS: DereksWand/Resources/DereksWand.entitlements
+        CODE_SIGN_IDENTITY: "-"
+        DEAD_CODE_STRIPPING: YES

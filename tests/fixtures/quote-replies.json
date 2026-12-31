@@ -1,0 +1,44 @@
+[
+  {
+    "name": "a spoken question on the quote mid-turn",
+    "cards": [["explicitly told it it had no information about you.", "", "L O L, what the heck? Why?"]],
+    "general": ["", ""], "sources": [0],
+    "sent": "(\n> explicitly told it it had no information about you.\n\nL O L, what the heck? Why?",
+    "speech": ["0r"]
+  },
+  {
+    "name": "a bare order and a general ramble",
+    "cards": [["Again.", "", ""]],
+    "general": ["", "A note"], "sources": [0],
+    "sent": "> Again.\n\n(\nA note",
+    "speech": ["r"]
+  },
+  {
+    "name": "one reply on both sides of the line",
+    "cards": [["Why?", "🪄 why not?", "I wondered."]],
+    "general": ["", ""], "sources": [0],
+    "sent": "> Why?\n\n🪄 why not?\n\n(\nI wondered.",
+    "speech": ["0s", "0r"]
+  },
+  {
+    "name": "the same answer to two different questions",
+    "cards": [["Here?", "Yes.", ""], ["And here?", "Yes.", ""]],
+    "general": ["", ""], "sources": [0, 1],
+    "sent": "> Here?\n\nYes.\n\n> And here?\n\nYes.\n\n(",
+    "speech": ["0s", "1s"]
+  },
+  {
+    "name": "repeated lines, multiple sources, main spell and main ramble",
+    "cards": [["Same words", "", "Why? 👂"], ["Same words", "word.", "Keep this detail."], ["One more", "", ""], ["🪄\n(\nMore", "Again.", "Why? 👂"]],
+    "general": ["please fix", "More here."], "sources": [1, 2, 3, 0],
+    "sent": "> Same words\n\nword.\n\n> One more\n\n> 🪄\n> (\n> More\n\nAgain.\n\nplease fix\n\n(\n> Same words\n\nWhy? 👂\n\n↳ Quote 1\nKeep this detail.\n\n↳ Quote 3\nWhy? 👂\n\nMore here.",
+    "speech": ["1s", "3s", "s", "0r", "1r", "3r", "r"]
+  },
+  {
+    "name": "fenced parentheses and a main spell between the two answers",
+    "cards": [["An example", "~~~\n(\n~~~", "My example."]],
+    "general": ["Look again", ""], "sources": [0],
+    "sent": "> An example\n\n~~~\n(\n~~~\n\nLook again\n\n(\n↳ Quote 1\nMy example.",
+    "speech": ["0s", "s", "0r"]
+  }
+]

@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#F7F6F3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Think">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <title>Think · Desk</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body data-mode="think">
+  <!-- Fail-closed lock screen when browser has no valid paired device cookie -->
+  <section id="lockedView" class="locked-view hidden" aria-live="polite">
+    <div class="locked-card">
+      <div class="brand-mark large">T</div>
+      <h1>This device isn’t paired</h1>
+      <p>Open <strong>Think</strong> on your Mac, open <strong>Pair Phone</strong>, and scan the QR code with your camera to connect this browser.</p>
+      <button id="lockedRetryBtn" class="btn-primary" type="button">Check Again</button>
+    </div>
+  </section>
+
+  <!-- Main Two-Plane Spatial Studio -->
+  <div id="studioShell" class="studio-shell hidden" data-plane="desk">
+    <!-- =====================================================
+         PLANE A: THE DESK (Live Rooms Deck)
+         ===================================================== -->
+    <aside id="deskPlane" class="desk-plane" aria-label="The Desk — live rooms and threads">
+      <header class="desk-header">
+        <div class="desk-brand">
+          <span class="brand-mark">T</span>
+          <span class="desk-title">Think</span>
+          <span id="deskTitleLiveDot" class="live-dot hidden" title="Active on Mac"></span>
+        </div>
+        <div class="desk-header-right">
+          <button id="deskCarTripBtn" class="mac-pill" type="button" title="Mac battery &amp; Car Trip Mode">
+            <span class="mac-pill-dot"></span>
+            <span class="mac-pill-text">Mac</span>
+          </button>
+          <a href="/explore" class="studio-link" title="Open Studio Explorer">Studio ↗</a>
+        </div>
+      </header>
+
+      <div class="desk-controls">
+        <div class="quick-start-row">
+          <button id="quickChatBtn" class="quick-start-btn chat" type="button">
+            <span class="mode-dot think"></span>
+            <span>+ Chat</span>
+          </button>
+          <button id="quickCodeBtn" class="quick-start-btn code" type="button">
+            <span class="mode-dot build"></span>
+            <span>+ Code</span>
+          </button>
+        </div>
+
+        <button id="deskFolderBtn" class="desk-folder-pill" type="button" aria-haspopup="dialog">
+          <span class="desk-folder-left">
+            <span id="deskFolderDot" class="mode-dot think"></span>
+            <span id="deskFolderLabel" class="desk-folder-label">All ~/Developer</span>
+          </span>
+          <svg class="chev-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </div>
+
+      <div id="deskScroll" class="desk-scroll">
+        <!-- Live Now on Mac (hidden when nothing active) -->
+        <section id="liveSection" class="desk-section hidden" aria-label="Live now on Mac">
+          <div class="desk-section-head">
+            <div class="desk-section-title-group">
+              <span class="live-dot"></span>
+              <h2 class="desk-section-title live">Live Now on Mac</h2>
+            </div>
+            <span id="liveCountBadge" class="section-count live">0</span>
+          </div>
+          <div id="liveCardsList" class="card-stack"></div>
+        </section>
+
+        <!-- Unsent Drafts (auto-surfaced from drafts.getAll()) -->
+        <section id="draftsSection" class="desk-section hidden" aria-label="Unsent drafts">
+          <div class="desk-section-head">
+            <div class="desk-section-title-group">
+              <h2 class="desk-section-title">Unsent Drafts</h2>
+            </div>
+            <span id="draftsCountBadge" class="section-count">0</span>
+          </div>
+          <div id="draftsCardsList" class="card-stack"></div>
+        </section>
+
+        <!-- Recent Rooms -->
+        <section id="recentSection" class="desk-section" aria-label="Recent rooms">
+          <div class="desk-section-head">
+            <div class="desk-section-title-group">
+              <h2 class="desk-section-title">Recent Rooms</h2>
+            </div>
+            <span id="recentScopeLabel" class="section-scope">All ~/Developer</span>
+          </div>
+          <div class="desk-search-wrap">
+            <svg class="desk-search-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="deskSearchInput" class="desk-search-input" type="search" placeholder="Filter rooms…" autocomplete="off" aria-label="Filter recent rooms">
+          </div>
+          <div id="engineFilterBar" class="engine-filter-bar" role="tablist" aria-label="Filter rooms by engine">
+            <button class="filter-chip active" data-engine="" type="button">All</button>
+          </div>
+          <div id="recentRoomsList" class="card-stack">
+            <div class="desk-empty">Loading rooms…</div>
+          </div>
+        </section>
+
+        <div class="desk-footer">
+          <button id="deskDevicesBtn" class="desk-footer-btn" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M20 20h.01M17 20h.01M14 20h.01"/></svg>
+            <span id="deskDevicesLabel">Devices</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- =====================================================
+         PLANE B: THE FOCUS ROOM (Ultra-Calm Active Thread)
+         ===================================================== -->
+    <main id="roomPlane" class="room-plane" aria-label="Focus Room">
+      <!-- Single fixed 52px Room Bar (0px height jump when kb-open toggles) -->
+      <header id="roomBar" class="room-bar">
+        <div class="room-bar-inner">
+          <div class="room-bar-left">
+            <button id="backToDeskBtn" class="desk-back-pill" type="button" aria-label="Back to Desk">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+              <span>Desk</span>
+              <span id="deskLiveBadge" class="desk-live-badge hidden"></span>
+            </button>
+            <button id="desktopNewRoomBtn" class="desktop-new-btn" type="button" title="Start a fresh room">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              <span>New</span>
+            </button>
+          </div>
+
+          <button id="roomInspectorBtn" class="room-pill" type="button" aria-haspopup="dialog" aria-expanded="false">
+            <span class="room-pill-stack">
+              <span id="roomPillTitleRow" class="room-pill-title-row hidden">
+                <span id="roomPillLiveDot" class="live-dot hidden" title="This room is running"></span>
+                <span id="roomPillTitle" class="room-pill-title"></span>
+              </span>
+              <span class="room-pill-context-row">
+                <span id="roomPillDot" class="mode-dot think"></span>
+                <span id="roomPillText" class="room-pill-text">Developer · Chat</span>
+                <svg class="chev-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </span>
+            </span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Quiet 32px Background Ticker (ONLY when a DIFFERENT room on Mac is actively running) -->
+      <button id="bgTicker" class="bg-ticker hidden" type="button" aria-live="polite">
+        <span class="bg-ticker-left">
+          <span class="live-dot"></span>
+          <span id="bgTickerText" class="bg-ticker-text">Other room · Running on Mac</span>
+        </span>
+        <span class="bg-ticker-cta">Switch ›</span>
+      </button>
+
+      <!-- Raw API inline toggles (ONLY when experimental Raw mode is active) -->
+      <div id="rawControls" class="raw-controls hidden">
+        <label class="raw-toggle">
+          <input type="checkbox" id="rawIncludeContext">
+          <span>Read folder &amp; transcripts</span>
+        </label>
+        <label class="raw-toggle">
+          <input type="checkbox" id="rawParallel">
+          <span>3-way parallel</span>
+        </label>
+      </div>
+
+      <!-- Offline / Reconnecting Banner -->
+      <div id="offlineBanner" class="offline-banner hidden" role="status" aria-live="polite">
+        <span class="offline-pulse"></span>
+        <span id="offlineBannerText" class="offline-text">Mac is offline or asleep — reconnecting…</span>
+        <button id="offlineRetryBtn" class="offline-retry-btn" type="button">Retry</button>
+      </div>
+
+      <!-- Reading Room -->
+      <div id="messagesScroll" class="messages-scroll">
+        <div id="messagesContainer" class="messages-container"></div>
+      </div>
+
+      <!-- Composer / Read-Only Desktop Footer -->
+      <footer id="composerWrap" class="composer-wrap">
+        <!-- Strict Antigravity Desktop Read-Only Live Footer -->
+        <div id="readOnlyFooter" class="readonly-footer hidden" role="status" aria-live="polite">
+          <div class="readonly-info">
+            <span id="readOnlyDot" class="readonly-dot"></span>
+            <div class="readonly-copy">
+              <div id="readOnlyTitle" class="readonly-title">Read-only live view · Antigravity Desktop</div>
+              <div id="readOnlySub" class="readonly-sub">Reply in Antigravity on Mac, or fork a branch into Think.</div>
+            </div>
+          </div>
+          <button id="forkToThinkBtn" class="btn-fork-think" type="button">Fork into Think</button>
+        </div>
+
+        <!-- Explicit Fork Banner (ONLY shown after explicit tap on Fork into Think) -->
+        <div id="forkBanner" class="fork-banner hidden" role="status" aria-live="polite">
+          <div class="fork-banner-left">
+            <span class="fork-banner-dot"></span>
+            <span id="forkBannerLabel" class="fork-banner-label">Forking into a new Think room · First message branches here</span>
+          </div>
+          <button id="cancelForkBtn" class="fork-cancel-btn" type="button">Cancel</button>
+        </div>
+
+        <!-- Queued Follow-ups Tray -->
+        <div id="queueTray" class="queue-tray hidden" aria-live="polite"></div>
+
+        <!-- Live Voice Telemetry Bar -->
+        <div id="voiceBar" class="voice-bar hidden" role="status" aria-live="polite">
+          <div class="voice-bar-left">
+            <span class="voice-rec-dot"></span>
+            <span id="voiceBarText" class="voice-bar-text">Listening…</span>
+            <span class="voice-meter" aria-hidden="true"><span id="voiceMeterFill" class="voice-meter-fill"></span></span>
+          </div>
+          <button id="voiceCancelBtn" class="voice-cancel-btn" type="button">Cancel</button>
+        </div>
+
+        <!-- Rock-Solid Composer -->
+        <form id="composerForm" class="composer" autocomplete="off">
+          <div id="attachmentsStrip" class="attachments-strip hidden" aria-live="polite"></div>
+          <div id="attachError" class="attach-error hidden" role="alert"></div>
+          <textarea
+            id="promptInput"
+            class="composer-input"
+            rows="1"
+            placeholder="Ask or think through anything…"
+            aria-label="Message"
+          ></textarea>
+          <div class="composer-bar">
+            <div class="composer-bar-left">
+              <button id="attachBtn" class="bar-btn bar-icon-btn" type="button" aria-label="Attach photo or file" title="Attach photo or file">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+              </button>
+              <button id="micBtn" class="bar-btn bar-icon-btn btn-mic" type="button" aria-label="Dictate with microphone" title="Tap to speak">
+                <svg class="mic-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/><path d="M9 22h6"/></svg>
+                <span class="mic-stop-icon hidden"></span>
+              </button>
+              <button id="stopBtn" class="bar-btn btn-stop hidden" type="button" aria-label="Stop running agent" title="Stop running agent">
+                <span class="stop-square"></span>
+                <span>Stop</span>
+              </button>
+            </div>
+            <div class="composer-bar-right">
+              <button id="queueBtn" class="bar-btn btn-queue hidden" type="button" disabled title="Wait until agent finishes this turn, then send">
+                <span>Queue</span>
+              </button>
+              <button id="sendBtn" class="bar-btn btn-send" type="submit" disabled aria-label="Send message">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+              </button>
+            </div>
+          </div>
+        </form>
+      </footer>
+    </main>
+  </div>
+
+  <!-- =====================================================
+       BOTTOM SHEETS
+       ===================================================== -->
+
+  <!-- Room Inspector Sheet (Folder, Mode, Engine/Model/Effort, Car Trip, Devices) -->
+  <div id="inspectorSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Room inspector">
+    <div class="sheet-panel">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2>Room Settings</h2>
+        <button class="sheet-close-btn" data-close-sheet="inspectorSheet" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <!-- Folder Row -->
+        <div class="inspector-section">
+          <div class="inspector-label">Folder</div>
+          <button id="inspectorChangeFolderBtn" class="inspector-row-btn" type="button">
+            <span class="inspector-row-left">
+              <span id="inspectorFolderDot" class="mode-dot think"></span>
+              <span id="inspectorFolderName" class="inspector-row-title">All ~/Developer</span>
+            </span>
+            <span class="inspector-row-action">Change ›</span>
+          </button>
+        </div>
+
+        <!-- Chat / Code Toggle -->
+        <div class="inspector-section">
+          <div class="inspector-label">Mode</div>
+          <div class="mode-segment" role="radiogroup" aria-label="Room mode">
+            <button class="mode-seg-btn active" data-mode="think" role="radio" aria-checked="true" type="button">
+              <span class="mode-dot think"></span>
+              <span>Chat</span>
+            </button>
+            <button class="mode-seg-btn" data-mode="build" role="radio" aria-checked="false" type="button">
+              <span class="mode-dot build"></span>
+              <span>Code</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Engine -->
+        <div id="inspectorEngineSection" class="inspector-section">
+          <div class="inspector-label">Engine</div>
+          <div id="inspectorEngineGrid" class="engine-grid"></div>
+        </div>
+
+        <!-- Model -->
+        <div id="inspectorModelSection" class="inspector-section">
+          <div class="inspector-label">Model</div>
+          <div id="inspectorModelList" class="model-list"></div>
+        </div>
+
+        <!-- Thinking Effort -->
+        <div id="inspectorEffortSection" class="inspector-section hidden">
+          <div class="inspector-label">Thinking Effort</div>
+          <div id="inspectorEffortRow" class="effort-row"></div>
+        </div>
+
+        <!-- Experimental Raw API -->
+        <div id="inspectorRawSection" class="inspector-section">
+          <div class="inspector-label">Experimental</div>
+          <button id="inspectorRawToggleBtn" class="inspector-row-btn" type="button" data-pick-engine="raw">
+            <span class="inspector-row-left">
+              <span class="mode-dot raw"></span>
+              <span>Direct Raw API <span class="subtle-note">(no IDE prompt)</span></span>
+            </span>
+            <span id="inspectorRawToggleState" class="pill-state">Off</span>
+          </button>
+        </div>
+
+        <!-- Mac & Car Trip Status -->
+        <div class="inspector-section">
+          <div class="inspector-label">Mac Studio</div>
+          <button id="inspectorCarTripBtn" class="inspector-row-btn" type="button">
+            <span class="inspector-row-left">
+              <span id="inspectorCarTripDot" class="mac-pill-dot"></span>
+              <span class="inspector-row-stack">
+                <span id="inspectorCarTripTitle" class="inspector-row-title">Mac &amp; Car Trip Mode</span>
+                <span id="inspectorCarTripSub" class="inspector-row-sub">Reading Mac telemetry…</span>
+              </span>
+            </span>
+            <span class="inspector-row-action">Open ›</span>
+          </button>
+        </div>
+
+        <!-- Devices & Studio -->
+        <div class="inspector-section inspector-foot-links">
+          <button id="inspectorPairBtn" class="inspector-row-btn" type="button">
+            <span class="inspector-row-left">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M20 20h.01M17 20h.01M14 20h.01"/></svg>
+              <span id="inspectorPairLabel" class="inspector-row-title">Devices &amp; QR Pairing</span>
+            </span>
+            <span class="inspector-row-action">Open ›</span>
+          </button>
+          <a href="/explore" class="inspector-row-btn inspector-link-row">
+            <span class="inspector-row-left">
+              <span class="inspector-row-title">Studio Explorer</span>
+            </span>
+            <span class="inspector-row-action">Studio ↗</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Folder Picker Sheet -->
+  <div id="folderSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Choose folder">
+    <div class="sheet-panel sheet-tall">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2>Choose Folder</h2>
+        <button class="sheet-close-btn" data-close-sheet="folderSheet" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="folder-search-wrap">
+        <input id="folderSearchInput" class="text-input" type="search" placeholder="Filter ~/Developer folders…" autocomplete="off">
+      </div>
+      <div id="folderOptionsList" class="sheet-body folder-options" role="listbox"></div>
+    </div>
+  </div>
+
+  <!-- Car Trip Sheet -->
+  <div id="carTripSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Mac &amp; Car Trip Mode">
+    <div class="sheet-panel sheet-tall">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2>Mac &amp; Car Trip</h2>
+        <button class="sheet-close-btn" data-close-sheet="carTripSheet" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="carTripBody" class="sheet-body cartrip-body">
+        <div class="desk-empty">Reading Mac status…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Devices & QR Pairing Sheet -->
+  <div id="pairSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Pair Phone and Devices">
+    <div class="sheet-panel sheet-tall">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2>Pair Phone &amp; Devices</h2>
+        <button class="sheet-close-btn" data-close-sheet="pairSheet" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <div id="pairQrSection" class="pair-qr-section">
+          <p class="pair-intro">Point your iPhone Camera at this QR code, open in Safari, then tap <strong>Share → Add to Home Screen</strong>.</p>
+          <div id="pairQrStage" class="pair-qr-stage">
+            <div class="pair-loading">Generating one-time QR code…</div>
+          </div>
+          <div class="pair-meta-row">
+            <span id="pairCountdown" class="pair-countdown"></span>
+            <button id="refreshQrBtn" class="btn-subtle" type="button">Fresh QR</button>
+          </div>
+          <div id="pairNotice" class="pair-notice hidden"></div>
+        </div>
+
+        <div class="inspector-section">
+          <div class="inspector-label">Paired Devices</div>
+          <div id="devicesList" class="devices-list">
+            <div class="desk-empty">No paired devices yet.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Deliberate 2-Step Stop Confirmation Bottom Sheet -->
+  <div id="stopSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Confirm stop agent">
+    <div class="sheet-panel sheet-compact">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2>Stop running agent?</h2>
+        <button class="sheet-close-btn" data-close-sheet="stopSheet" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body stop-body">
+        <p class="stop-desc">This cancels the in-flight turn immediately. If you only want to redirect it, close this and send a message mid-turn instead.</p>
+        <div class="stop-actions">
+          <button id="stopKeepRunningBtn" class="btn-primary stop-keep-btn" type="button">Keep Running</button>
+          <button id="stopConfirmActionBtn" class="btn-stop-confirm" type="button">Stop Agent</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden file input MUST live outside the composer at the bottom of <body> -->
+  <input id="attachInput" type="file" multiple tabindex="-1" aria-hidden="true" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;">
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0E1013" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Think">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <title>Think — Thumb</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body data-mode="think">
+  <!-- Fail-closed lock screen when device cookie is missing/expired -->
+  <section id="lockedView" class="locked-view hidden" aria-live="polite">
+    <div class="locked-card">
+      <div class="brand-mark large">T</div>
+      <h1>This device isn’t paired</h1>
+      <p>Open <strong>Think</strong> on your Mac, open <strong>Threads → Pair Phone</strong>, and scan the QR code to connect.</p>
+      <button id="lockedRetryBtn" class="btn-primary" type="button">Check Again</button>
+    </div>
+  </section>
+
+  <!-- Main authenticated Thumb workspace -->
+  <div id="appShell" class="app-shell hidden">
+    <!-- Desktop Slim Left Rail (>= 900px) -->
+    <aside id="desktopRail" class="desktop-rail" aria-label="Threads">
+      <div class="rail-head">
+        <div class="rail-brand">
+          <span class="brand-mark">T</span>
+          <span class="rail-title">Think</span>
+        </div>
+        <button id="railNewChatBtn" class="rail-new-btn" type="button" title="Start a new thread">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span>New</span>
+        </button>
+      </div>
+
+      <div class="rail-search-wrap">
+        <input id="railSearchInput" class="search-input" type="search" placeholder="Filter threads…" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div id="railEngineFilters" class="filter-bar" role="tablist" aria-label="Filter threads by engine"></div>
+
+      <div id="railSessionList" class="session-list" role="list" aria-label="Recent threads">
+        <div class="list-empty">Loading threads…</div>
+      </div>
+
+      <div class="rail-foot">
+        <button id="railPairBtn" class="rail-foot-btn" type="button">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M20 20h.01M17 20h.01M14 20h.01"/></svg>
+          <span id="railPairLabel">Devices</span>
+        </button>
+        <a class="rail-studio-link" href="/explore">Studio ↗</a>
+      </div>
+    </aside>
+
+    <!-- Primary Stage -->
+    <main class="stage">
+      <!-- Quiet 38px Top Reading Edge (0px kb-open jump; passive Mac power status tucked right) -->
+      <header id="readingHeader" class="reading-header" aria-label="Current thread">
+        <div class="reading-header-inner">
+          <div class="reading-title-group">
+            <span id="headerLiveDot" class="live-dot hidden" aria-hidden="true"></span>
+            <span id="headerThreadTitle" class="reading-title">New Chat</span>
+          </div>
+          <button id="carTripChip" class="header-mac-btn" type="button" aria-haspopup="dialog" title="Mac power &amp; Car Trip mode">
+            <span id="carTripDot" class="mac-dot" aria-hidden="true"></span>
+            <span id="carTripLabel">Mac</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable Message Canvas -->
+      <section id="messagesScroll" class="messages-scroll" aria-live="polite">
+        <div id="messagesContainer" class="messages-container"></div>
+      </section>
+
+      <!-- Bottom-Anchored Thumb Deck -->
+      <section id="thumbDeck" class="thumb-deck" aria-label="Controls and composer">
+        <!-- Offline Reconnect Notice (thumb-reachable) -->
+        <div id="offlineBanner" class="inline-notice warn hidden" role="status">
+          <span id="offlineBannerText" class="inline-notice-text">Mac is offline — reconnecting…</span>
+          <button id="offlineRetryBtn" class="inline-notice-btn" type="button">Retry</button>
+        </div>
+
+        <!-- Queued Follow-ups Tray -->
+        <div id="queueTray" class="queue-tray hidden" aria-label="Queued follow-up messages"></div>
+
+        <!-- Explicit Desktop Fork Banner -->
+        <div id="forkBanner" class="inline-notice accent hidden" role="status">
+          <span id="forkBannerLabel" class="inline-notice-text">Forking Desktop chat · First message starts a new Think chat</span>
+          <button id="cancelForkBtn" class="inline-notice-btn" type="button">Cancel</button>
+        </div>
+
+        <!-- Attachments Preview Strip & Inline Error -->
+        <div id="attachmentsStrip" class="attachments-strip hidden" aria-label="Attached files"></div>
+        <div id="attachError" class="inline-notice danger hidden" role="alert"></div>
+        <div id="voiceError" class="inline-notice danger hidden" role="alert"></div>
+
+        <!-- Single Fixed-Height 38px Context Rail (4 generous 34px thumb pills, zero truncation) -->
+        <nav id="contextRail" class="context-rail" aria-label="Workspace controls">
+          <button id="threadsChip" class="rail-chip" type="button" aria-haspopup="dialog" title="Open threads">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+            <span>Threads</span>
+            <span id="threadsLiveDot" class="live-dot tiny hidden" aria-hidden="true"></span>
+          </button>
+
+          <button id="folderChip" class="rail-chip chip-shrink" type="button" aria-haspopup="dialog" title="Switch folder">
+            <span id="folderChipLabel" class="chip-truncate">Developer</span>
+          </button>
+
+          <button id="modeChip" class="rail-chip rail-chip-mode" type="button" title="Tap to toggle Chat / Code">
+            <span id="modeChipDot" class="mode-dot think" aria-hidden="true"></span>
+            <span id="modeChipLabel">Chat</span>
+          </button>
+
+          <button id="modelChip" class="rail-chip rail-chip-model chip-shrink" type="button" aria-haspopup="dialog" title="Engine, model & effort">
+            <span id="modelChipDot" class="status-dot" aria-hidden="true"></span>
+            <span id="modelChipLabel" class="chip-truncate">Agy · Neon</span>
+          </button>
+        </nav>
+
+        <!-- Strict Antigravity Desktop Read-Only Live Dock -->
+        <div id="readOnlyDock" class="readonly-dock hidden" role="region" aria-label="Read-only Antigravity Desktop chat">
+          <div class="readonly-info">
+            <span id="readOnlyDot" class="readonly-dot" aria-hidden="true"></span>
+            <div class="readonly-copy">
+              <div id="readOnlyTitle" class="readonly-title">Read-only live view · Antigravity Desktop</div>
+              <div class="readonly-sub">Live-synced from Mac · Fork to continue in Think</div>
+            </div>
+          </div>
+          <button id="forkToThinkBtn" class="btn-fork" type="button">Fork into Think</button>
+        </div>
+
+        <!-- Voice-Forward Composer Dock -->
+        <form id="composerForm" class="composer-dock" autocomplete="off">
+          <textarea
+            id="promptInput"
+            class="prompt-input"
+            rows="1"
+            placeholder="Tap Speak or type a thought…"
+            aria-label="Message input"
+          ></textarea>
+
+          <!-- Unified 42px Action Bar -->
+          <div class="composer-actions">
+            <!-- Default / Running Action Row -->
+            <div id="actionRowMain" class="action-row-main">
+              <div class="actions-left">
+                <button id="attachBtn" class="btn-square" type="button" aria-label="Attach photo or file" title="Attach photo or file">
+                  <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                </button>
+
+                <button id="speakBtn" class="btn-speak" type="button" aria-label="Dictate with voice" title="Tap to speak">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                  <span class="speak-label">Speak</span>
+                </button>
+
+                <button id="stopBtn" class="btn-stop hidden" type="button" aria-label="Stop running agent" title="Stop agent">
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>
+                  <span>Stop</span>
+                </button>
+              </div>
+
+              <div class="actions-right">
+                <button id="queueBtn" class="btn-queue hidden" type="button" disabled title="Queue message until current turn finishes">Queue</button>
+
+                <button id="sendBtn" class="btn-send" type="submit" disabled aria-label="Send message" title="Send message">
+                  <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Inline Dictation Control Bar (replaces action row cleanly in-place — 42px exact) -->
+            <div id="actionRowVoice" class="action-row-voice hidden" role="status" aria-live="polite">
+              <div class="voice-live-pill">
+                <div class="voice-live-top">
+                  <span id="voiceRecDot" class="voice-rec-dot" aria-hidden="true"></span>
+                  <span id="voiceStatusLabel" class="voice-status-label">Listening</span>
+                </div>
+                <div class="voice-level-track" aria-hidden="true">
+                  <div id="voiceMeterFill" class="voice-level-fill"></div>
+                </div>
+              </div>
+
+              <div class="voice-actions">
+                <button id="voiceCancelBtn" class="btn-voice-cancel" type="button">Cancel</button>
+                <button id="voiceDoneBtn" class="btn-voice-done" type="button">Done</button>
+              </div>
+            </div>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- Bottom Sheet: Sessions / Threads -->
+  <div id="sessionsSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Threads">
+    <div class="sheet-panel sheet-tall">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2>Threads</h2>
+        <div class="sheet-head-actions">
+          <button id="sheetNewChatBtn" class="btn-pill-accent" type="button">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <span>New Chat</span>
+          </button>
+          <button class="btn-close-sheet" type="button" data-close-sheet="sessionsSheet" aria-label="Close">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="sheet-search-row">
+        <input id="sheetSessionSearch" class="search-input" type="search" placeholder="Search threads…" autocomplete="off" spellcheck="false">
+      </div>
+      <div id="sheetEngineFilters" class="filter-bar sheet-filters" role="tablist" aria-label="Filter threads by engine"></div>
+
+      <div id="sheetSessionList" class="sheet-scroll session-list" role="list">
+        <div class="list-empty">Loading threads…</div>
+      </div>
+
+      <div class="sheet-foot">
+        <button id="sheetPairBtn" class="sheet-foot-btn" type="button">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M20 20h.01M17 20h.01M14 20h.01"/></svg>
+          <span id="sheetPairLabel">Devices</span>
+        </button>
+        <a class="sheet-studio-link" href="/explore">Studio ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet: Folders -->
+  <div id="folderSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Switch folder">
+    <div class="sheet-panel sheet-tall">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2>Folder</h2>
+        <button class="btn-close-sheet" type="button" data-close-sheet="folderSheet" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="sheet-search-row">
+        <input id="folderSearchInput" class="search-input" type="search" placeholder="Filter ~/Developer folders…" autocomplete="off" spellcheck="false">
+      </div>
+      <div id="folderOptions" class="sheet-scroll folder-list"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet: Engine, Model, Effort & Direct API (Raw) -->
+  <div id="engineSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Engine and model">
+    <div class="sheet-panel">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2>Engine &amp; Model</h2>
+        <button class="btn-close-sheet" type="button" data-close-sheet="engineSheet" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="sheet-scroll sheet-pad">
+        <div id="engineChoicesSection" class="sheet-section">
+          <div class="sheet-section-label">Agent Harness</div>
+          <div id="engineChoices" class="engine-grid"></div>
+        </div>
+
+        <div class="sheet-section">
+          <div class="sheet-section-label">Model</div>
+          <div id="modelChoices" class="model-list"></div>
+        </div>
+
+        <div id="effortChoicesSection" class="sheet-section hidden">
+          <div class="sheet-section-label">Thinking Effort</div>
+          <div id="effortChoices" class="chip-row"></div>
+        </div>
+
+        <div class="sheet-section">
+          <button id="rawEngineToggleBtn" class="raw-toggle-row" type="button" data-pick-engine="raw">
+            <div>
+              <div class="raw-toggle-title">Direct API (Raw)</div>
+              <div class="raw-toggle-sub">Zero hidden harness prompt · direct model call</div>
+            </div>
+            <span id="rawEngineToggleState" class="raw-state-pill">Off</span>
+          </button>
+
+          <div id="rawOptionsPanel" class="raw-options-panel hidden">
+            <label class="check-row">
+              <input id="rawIncludeContext" type="checkbox">
+              <span>Read folder context (tools)</span>
+            </label>
+            <label class="check-row">
+              <input id="rawParallel" type="checkbox">
+              <span>Multi-reading (parallel comparison)</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet: Car Trip / Mac Telemetry -->
+  <div id="carTripSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Mac & Car Trip Mode">
+    <div class="sheet-panel sheet-tall">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2>Mac &amp; Car Trip</h2>
+        <button class="btn-close-sheet" type="button" data-close-sheet="carTripSheet" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="carTripBody" class="sheet-scroll sheet-pad">
+        <div class="list-empty">Reading Mac status…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet: Deliberate 2-Step Stop Confirmation -->
+  <div id="stopSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Confirm stop agent">
+    <div class="sheet-panel sheet-compact">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="stop-sheet-body">
+        <h2>Stop running agent?</h2>
+        <p>You can send a mid-turn steer or queue a follow-up without interrupting the current run.</p>
+        <div class="stop-sheet-actions">
+          <button id="stopKeepRunningBtn" class="btn-keep-running" type="button">Keep Running</button>
+          <button id="stopConfirmActionBtn" class="btn-stop-confirm" type="button">Stop Agent</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet: Pair Phone / Paired Devices -->
+  <div id="pairSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Pair and devices">
+    <div class="sheet-panel sheet-tall">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2 id="pairSheetTitle">Pair Phone</h2>
+        <button class="btn-close-sheet" type="button" data-close-sheet="pairSheet" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="sheet-scroll sheet-pad">
+        <div id="pairQrSection" class="pair-qr-section">
+          <div id="pairQrStage" class="pair-qr-stage">
+            <div class="list-empty">Generating one-time QR…</div>
+          </div>
+          <div class="pair-qr-meta">
+            <span id="pairCountdown" class="pair-countdown"></span>
+            <button id="refreshQrBtn" class="btn-subtle" type="button">Fresh QR</button>
+          </div>
+          <div id="pairNotice" class="inline-notice warn hidden"></div>
+        </div>
+
+        <div class="sheet-section">
+          <div class="sheet-section-label">Paired Devices</div>
+          <div id="devicesList" class="devices-list">
+            <div class="list-empty">Loading devices…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-negotiable invariant: file input strictly outside composer at bottom of body -->
+  <input id="attachInput" type="file" multiple tabindex="-1" aria-hidden="true" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;">
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

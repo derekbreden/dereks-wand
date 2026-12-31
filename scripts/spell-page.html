@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>True spells</title>
+<style>
+:root{color-scheme:light;--ink:#202e32;--paper:#faf8f2;--spell:#006961;--ramble:#974219;--muted:#556063;--line:#d7d6ca;--font:Georgia,serif}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);margin:0 auto;padding:0 clamp(16px,4vw,54px) 70px;max-width:1070px;font:16px/1.5 -apple-system,system-ui,sans-serif}
+a{color:var(--spell);text-underline-offset:4px;text-decoration-thickness:1px}
+a:hover{color:var(--ramble)}
+header,nav,.buttons{display:flex;flex-wrap:wrap;gap:9px 19px;align-items:center}
+header{justify-content:space-between;border-bottom:1px solid var(--ink);padding:18px 0;font-size:14px}
+header strong,time,.tag{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase}
+h1,p{margin:0}
+h1{font:normal clamp(37px,5vw,56px)/1.08 var(--font);letter-spacing:-.037em;margin:11px 0 20px}
+main{padding:32px 0 20px;}
+small,.by,footer{color:var(--muted);font-size:13px}
+.spell{color:var(--spell)}
+.ramble,.escaped{color:var(--ramble)}
+.open,.context,.quote,.divider,.code,.withdrawn,.credit{color:var(--muted)}
+.intro{max-width:70ch;margin-bottom:17px;color:var(--muted)}
+.buttons{gap:6px;margin:12px 0}
+button,input{font:inherit;font-size:15px;color:inherit;border:1px solid var(--line);background:transparent;padding:7px 13px;border-radius:7px;min-height:40px}
+button{cursor:pointer}
+button:hover{border-color:currentColor}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+input{background:#fff;flex:1 1 175px;min-width:0;width:100%;border-color:#a3aba6}
+#count{font-size:14px;color:var(--muted);padding-bottom:12px}
+details{border-top:1px solid var(--line);overflow-wrap:anywhere;scroll-margin-top:15px}
+details[open]{padding:0 2% 18px;background:#fffdf8;box-shadow:0 1px 6px #30332209}
+summary{cursor:pointer;display:grid;grid-template-columns:16px 143px 1fr;gap:9px;align-items:baseline;padding:16px 0;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:'+';color:var(--muted);font:20px var(--font)}
+details[open] summary::before{content:'−'}
+summary time{font-size:12px;color:var(--muted);letter-spacing:.02em;text-transform:none;font-weight:500;font-variant-numeric:tabular-nums}
+.excerpt{font:20px/1.35 var(--font);white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+details[open] .excerpt{display:none}
+.tag{display:block;margin:3px 0}
+.part{border-left:2px solid;padding:1px 12px 2px;margin:12px 0}
+.words{font:19px/1.48 var(--font);white-space:pre-wrap;color:var(--ink)}
+.divider .words{font:24px/1.1 var(--font);color:var(--muted)}
+.quote .words,.withdrawn .words,.credit .words,.code .words{font:15px/1.45 system-ui;color:var(--muted)}
+.withdrawn .words{text-decoration:line-through}
+.why{background:#efece1;padding:10px 14px;margin:13px 0;font-size:15px}
+.by{overflow-wrap:anywhere;margin:14px 0 0}
+.linked{margin:10px 0}
+#ways{margin-top:16px;gap:8px 17px}
+#alongside{margin-bottom:20px;max-width:68ch}
+#alongside p{margin:8px 0 12px}
+#ways a[aria-current]{font-weight:bold;text-decoration-thickness:2px}
+footer{padding-top:22px;border-top:1px solid var(--ink)}
+@media(max-width:680px){
+ header{gap:5px}nav{gap:12px;font-size:14px}summary{grid-template-columns:14px 1fr;gap:3px 7px}
+ .excerpt{grid-column:2;font-size:19px}button{flex-grow:1;padding:6px 10px}input{flex-basis:100%}
+ details[open]{padding:0 9px 14px}.words{font-size:18px}h1{font-size:39px}
+}
+[hidden]{display:none!important}
+</style>
+<header><strong>Private reading copy</strong><nav><a href="#replies" id="unsettled"></a></nav></header>
+<main id="record">
+<h1>True spells</h1>
+<p class="intro">Read the words you set apart. Open a line to see what went with it, including anything below the “(”. <b>Open</b> means the original choice is unclear.</p>
+<nav id="ways" aria-label="Read together"></nav>
+<div class="buttons" role="group" aria-label="Show passages">
+<button data-kind="spell">Spells</button><button data-kind="ramble">Rambles</button><button data-kind="open">Open</button><button data-kind="all">All</button>
+<input type="search" aria-label="Find words in these passages" placeholder="Find words in these passages">
+</div>
+<p id="count" role="status"></p>
+<div id="alongside" hidden></div>
+<div id="entries"></div>
+</main>
+<footer><p id="scope"></p></footer>
+<script type="application/json" id="source"><!--DATA--></script>
+<script>
+const {record}=JSON.parse(document.querySelector('#source').textContent)
+const get=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
+const el=(tag,text,cls)=>{const o=document.createElement(tag);o.textContent=text;if(cls)o.className=cls;return o}
+const unclear=p=>p.kind==='open'&&p.reply
+const outstanding=new Set(record.flatMap(r=>r.parts.filter(unclear).map(p=>p.reply)))
+get('#unsettled').textContent=outstanding.size+' replies still open'
+get('#unsettled').hidden=!outstanding.size
+const groups={replies:r=>r.parts.some(unclear)}
+const names={spell:'Spell',ramble:'Ramble',escaped:'Read as rambling after Escape',open:'Open',divider:'',quote:'Quotation',withdrawn:'Crossed out',code:'Code',credit:'Quote reference',context:'Appended',other:'Other',escape:'Escape',missing:'Unavailable'}
+const day=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
+const find=get('input'), list=get('#entries'), buttons=all('button[data-kind]')
+const key=r=>'entry-'+encodeURIComponent(r.key)
+const byKey=new Map(record.map(r=>[r.key,r]))
+const paths=new Map(record.flatMap(r=>(r.together||[]).map(path=>['together-'+path.id,path])))
+for(const [address,path] of paths){
+ groups[address]=r=>r.together?.some(p=>p.id===path.id)
+ const a=el('a',path.title)
+ a.href='#'+address
+ get('#ways').append(a)
+}
+const casts=record.filter(r=>r.number)
+get('#scope').textContent='Private copy on this Mac. '+casts.length+' Wand attempts, including '+casts.filter(r=>r.failed).length+' failed starts, and '+(record.length-casts.length)+' other turns. Local time. A message can contain both a spell and a ramble. Original wording and delivery are separate.'
+function entry(r,passages,expand){
+ const d=el('details',''), s=el('summary','')
+ d.id=key(r)
+ const first=passages.find(p=>!['divider','quote','credit'].includes(p.kind))||passages[0]
+ s.append(el('time',day.format(r.at)),el('span',first?.text||names[r.kind], 'excerpt '+(first?.kind||'')))
+ d.append(s)
+ if(r.queuedAt||r.transcriptAt&&Math.abs(r.transcriptAt-r.at)>=60000){
+   const times=[(r.queuedAt?'Queued ':'Wand record ')+day.format(r.at)]
+   if(r.transcriptAt)times.push('Transcript '+day.format(r.transcriptAt))
+   d.append(el('p',times.join(' · '),'why'))
+ }
+ if(r.failed)d.append(el('p','The attempt to start this room failed.','why'))
+ if(r.stopped)d.append(el('p','You stopped this.','why'))
+ if(r.interrupted)d.append(el('p','The reply broke off. The Wand kept the original message.','why'))
+ if(r.why)d.append(el('p',r.why,'why'))
+ for(const p of r.parts){
+   const part=el('div','','part '+p.kind)
+   if(names[p.kind])part.append(el('span',names[p.kind],'tag'))
+   part.append(el('p',p.text,'words'))
+   if(p.why)part.append(el('small',p.why))
+   d.append(part)
+ }
+ if(!r.parts.length&&r.text)d.append(el('p',r.text,'words'))
+ if(!r.text&&r.kind==='other')d.append(el('p','No written words.'))
+ const links=el('nav','','linked')
+ for(const [id,title] of [[r.follows,'Goes with'],[r.correctedBy,'Correction'],[r.escapedBy,'Escape'],
+   ...(r.returns||[]).map(o=>[o.key,o.label])]){
+   const other=byKey.get(id)
+   if(!other)continue
+   const a=el('a',title+' · '+day.format(other.at))
+   a.href='#'+key(other)
+   links.append(a)
+ }
+ for(const path of r.together||[]){
+   if(group==='together-'+path.id)continue
+   const a=el('a',path.title)
+   a.href='#together-'+path.id
+   links.append(a)
+ }
+ if(links.children.length)d.append(links)
+ const source=[r.number&&'Cast '+r.number,r.room||r.engine,r.turn&&'Turn '+r.turn].filter(Boolean)
+ d.append(el('p',source.join(' · '),'by'))
+ d.open=expand
+ return d
+}
+let mode='spell',group=''
+function draw(){
+ list.replaceChildren()
+ const path=paths.get(group), panel=get('#alongside')
+ panel.replaceChildren()
+ panel.hidden=!path
+ for(const a of all('#ways a')){
+   if(a.hash==='#'+group)a.setAttribute('aria-current','location')
+   else a.removeAttribute('aria-current')
+ }
+ if(path){
+   const a=el('a','Read the first message')
+   a.href='#'+key(record.find(groups[group]))
+   panel.append(el('h2',path.title),el('p',path.why),a)
+ }
+ const query=find.value.trim().toLowerCase(), match=text=>!query||text?.toLowerCase().includes(query)
+ for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.kind===mode&&!group))
+ const selected=group&&Object.hasOwn(groups,group)?groups[group]:r=>!group||key(r)===group
+ for(const r of group?record:[...record].reverse()){
+   if(!selected(r))continue
+   const parts=r.parts.filter(p=>mode==='all'||p.kind===mode||(mode==='ramble'&&p.kind==='escaped'))
+   if(mode==='all'?!match(r.text):!parts.some(p=>match(p.text)))continue
+   list.append(entry(r,query?parts.filter(p=>match(p.text)):parts,!!group))
+ }
+ const n=list.children.length
+ get('#count').textContent=group==='replies'?outstanding.size+' replies in '+n+' messages. Some answered more than one quote. Their answers still hold.':n?(n+' message'+(n===1?'':'s')+(group?' in order. Select a filter to return.':' · newest first')):'No matches in this selection.'
+}
+function fromLink(){
+ const hash=location.hash.slice(1)
+ group=Object.hasOwn(groups,hash)||hash.startsWith('entry-')?hash:''
+ mode=group?'all':'spell'
+ find.value=''
+ draw()
+ if(hash)get('#record').scrollIntoView()
+}
+function filter(kind){
+ group=''
+ mode=kind
+ if(location.hash)history.replaceState(null,'',location.pathname)
+ draw()
+}
+for(const b of buttons)b.onclick=()=>filter(b.dataset.kind)
+find.oninput=()=>filter(mode)
+window.addEventListener('hashchange',fromLink)
+fromLink()
+</script></html>

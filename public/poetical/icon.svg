@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<title>Poetic I</title>
+<path fill="#143e38" d="M0 0h512v512H0z"/>
+<g fill="none" stroke="#f9ecd6" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+<path d="M59 259Q248 48 453 259Q253 465 59 259Z"/>
+<path stroke-width="11" d="M103 173q146-128 306 0M115 341q146 112 282 0"/>
+</g>
+<circle cx="256" cy="256" r="79" fill="#ef9875"/>
+<circle cx="256" cy="256" r="51" fill="#143e38"/>
+<path d="M210 257h21l16-33 17 65 14-32h28" stroke="#fff0db" fill="none" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

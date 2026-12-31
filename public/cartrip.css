@@ -1,0 +1,386 @@
+/* Car Trip Mode — live Mac battery/lid/heat pill + control sheet */
+
+.cartrip-pill {
+  min-height: 36px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.cartrip-label-short {
+  display: none;
+}
+
+.cartrip-label-full {
+  display: inline;
+}
+
+@media (max-width: 859px) {
+  .cartrip-pill {
+    min-height: 34px;
+    height: 34px;
+    padding: 0 8px;
+    gap: 5px;
+    font-size: 12px;
+  }
+
+  .cartrip-label-full {
+    display: none;
+  }
+
+  .cartrip-label-short {
+    display: inline;
+  }
+}
+
+.cartrip-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.cartrip-pill.active {
+  background: rgba(31, 138, 82, 0.12);
+  border-color: rgba(31, 138, 82, 0.42);
+  color: var(--live);
+}
+
+.cartrip-pill.warn {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  color: var(--warn);
+}
+
+.cartrip-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.cartrip-pill.active .cartrip-pill-dot {
+  background: var(--live);
+  box-shadow: 0 0 0 3px rgba(31, 138, 82, 0.22);
+}
+
+.cartrip-pill.warn .cartrip-pill-dot {
+  background: var(--warn);
+}
+
+.cartrip-panel {
+  max-width: 460px;
+}
+
+.cartrip-body {
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Status Banner */
+.cartrip-hero {
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cartrip-hero.active {
+  background: rgba(31, 138, 82, 0.10);
+  border-color: rgba(31, 138, 82, 0.35);
+}
+
+.cartrip-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cartrip-state-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.cartrip-hero.active .cartrip-state-badge {
+  color: var(--live);
+}
+
+.cartrip-countdown {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.cartrip-hero-sub {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.cartrip-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cartrip-btn-main {
+  flex: 1 1 auto;
+  min-height: 42px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 11px;
+  background: #1f8a52;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: opacity 120ms ease, background 120ms ease;
+}
+
+.cartrip-btn-main:hover:not(:disabled) {
+  background: #197445;
+}
+
+.cartrip-btn-main.turn-off {
+  background: var(--danger);
+}
+
+.cartrip-btn-main.turn-off:hover:not(:disabled) {
+  background: var(--danger-hover);
+}
+
+.cartrip-btn-main:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+.cartrip-btn-secondary {
+  min-height: 42px;
+  padding: 0 13px;
+  border-radius: 11px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cartrip-btn-secondary:hover {
+  background: var(--surface-hover);
+}
+
+/* Telemetry 2x2 Grid */
+.cartrip-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cartrip-stat {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cartrip-stat-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.cartrip-stat-val {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.cartrip-stat-val.ok { color: var(--live); }
+.cartrip-stat-val.warn { color: var(--warn); }
+.cartrip-stat-val.hot,
+.cartrip-stat-val.critical { color: var(--danger); }
+
+.cartrip-stat-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Alerts / Install Box */
+.cartrip-alert {
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn);
+}
+
+.cartrip-alert.error {
+  background: rgba(198, 40, 40, 0.10);
+  border-color: rgba(198, 40, 40, 0.30);
+  color: var(--danger);
+}
+
+.cartrip-install-box {
+  border-radius: 12px;
+  border: 1px solid var(--warn-border);
+  background: var(--warn-bg);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.cartrip-install-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--warn);
+}
+
+.cartrip-install-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.cartrip-cmd-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cartrip-cmd {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.4;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  word-break: break-all;
+}
+
+/* Safety Guardrails */
+.cartrip-guards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.cartrip-guard-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cartrip-guard-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.cartrip-guard-hint {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.cartrip-chips {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.cartrip-chip {
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cartrip-chip.selected {
+  background: var(--mode-accent);
+  border-color: var(--mode-accent);
+  color: #fff;
+}
+
+.cartrip-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.cartrip-check input {
+  margin-top: 2px;
+  accent-color: var(--live);
+}
+
+.cartrip-note {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+@media (max-width: 859px) {
+  .cartrip-pill {
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
+}

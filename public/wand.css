@@ -1,0 +1,559 @@
+/* Dereks Wand. Ink, a teal mark for a known word and gold for a new one. */
+:root {
+  --ink: #142d39;
+  --ink-2: #50646b;
+  --ink-3: #697b80;
+  --bg: #f6f6f2;
+  --border: #e3e6e1;
+  --border-strong: #cdd6d3;
+  --surface-subtle: #eef2ef;
+  --user-bubble-bg: #eff4f2;
+  --user-bubble-border: #dee9e5;
+  --user-bubble: var(--user-bubble-bg);
+  --chat: #156e69;
+  --chat-bg: #e5f3ef;
+  --chat-border: #add2cb;
+  --gold: #c98a2d;
+  --gold-text: #8a5a18;
+  --gold-bg: #fff2d9;
+  --book-face: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #15232c;
+    --ink: #f3f4eb;
+    --ink-2: #b4c6cb;
+    --ink-3: #94a7af;
+    --bg: #101b22;
+    --border: #263741;
+    --border-strong: #3e5159;
+    --surface-subtle: #1d3039;
+    --user-bubble-bg: #1d333b;
+    --user-bubble-border: #2d454f;
+    --chat: #8fdcd1;
+    --chat-bg: #203d40;
+    --chat-border: #386363;
+    --gold: #ffdc91;
+    --gold-text: #ffd793;
+    --gold-bg: #443723;
+  }
+}
+
+[hidden] { display: none !important; }
+.wand-icon { flex: none; height: 17px; width: 17px; }
+button:focus-visible, .spell-line:focus-visible, [data-feedback]:focus-visible { outline: 2px solid var(--chat); outline-offset: 2px; }
+.desk-header { padding-block: calc(18px + env(safe-area-inset-top, 0px)) 18px; }
+.desk-brand .brand-mark { width: 34px; height: 34px; border-radius: 9px; }
+.desk-title { font: 600 22px/1.2 var(--book-face); letter-spacing: -.035em; }
+.desk-controls { padding-bottom: 6px; }
+.quick-start-btn, .quick-start-btn:hover, .btn-send, .btn-primary {
+  background: #183b46;
+  color: #fcf9ee;
+  border-color: transparent;
+}
+.quick-start-btn:hover, .btn-send:enabled:hover { background: #21535b; }
+.quick-start-btn { height: 42px; }
+.book-tools { display: grid; grid-template-columns: 1fr 1fr; }
+.book-tools button, .spell-actions button, .word-actions button, .quote-line,
+.sent-origins button, #orderDeck :where(.order-header,.order-tools,.writing-row) > button, .spell-picks button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--ink-2);
+  padding: 0 9px;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 550;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+}
+.book-tools button:hover, .spell-actions button:hover, #orderDeck :where(.order-header,.order-tools,.writing-row) > button:hover,
+.quote-line:hover, .sent-origins button:hover { background: var(--surface-subtle); color: var(--ink); }
+[data-tray] { position: relative; }
+[data-tray] b {
+  min-width: 18px;
+  font-size: 11px;
+  line-height: 18px;
+  padding: 0 4px;
+  border-radius: 10px;
+  background: var(--chat-bg);
+  color: var(--chat);
+  font-variant-numeric: tabular-nums;
+}
+.desk-scroll { padding-top: 18px; }
+.room-card.active { border-color: var(--chat-border); background: var(--chat-bg); }
+.room-card.active .room-quick-actions button { background: var(--chat-bg); }
+.room-card:not(.active, .draft-card, .live) { border-color: transparent; }
+.room-card-meta .tag:not(.live, .draft) { background: none; padding: 0; font-weight: 500; }
+.room-card-meta .tag.folder-tag { margin-right: 5px; }
+.room-card-meta .tag.folder-tag::after { content: "·"; padding-left: 3px; }
+.room-card-title { font-weight: 560; }
+.tag.tells { background: var(--chat-bg); color: var(--chat); }
+.desk-older { align-self: center; padding: 12px 18px; }
+.desk-end { padding: 14px; text-align: center; font-size: 13px; color: var(--ink-3); }
+/* Said on the way to an answer, so the answer stands out. */
+.msg.working .msg-assistant-body { font-size: 14px; color: var(--ink-2); }
+.room-pill, .desktop-new-btn, .desk-back-pill { background: var(--surface); border-color: var(--border); }
+.room-bar-inner { padding: 9px 16px; }
+.room-bar { border-bottom-color: color-mix(in srgb, var(--border), transparent 40%); }
+.msg-assistant-body { min-width: 0; }
+.messages-container { gap: 26px; }
+
+/* The page starts at the writing surface. Long drafts and conversation put the
+   input at the foot of the page and keep the quote deck independently scrollable. */
+.new-spell .messages-scroll { display: flex; align-items: center; }
+.new-spell .messages-scroll::before, .new-spell .messages-scroll::after { display: none; }
+.empty-stage { padding: 18px 0; width: 100%; }
+.empty-stage h1 { font: 500 clamp(32px, 4vw, 46px)/1.15 var(--book-face); letter-spacing: -.04em; }
+.wand-flourish { display: block; width: 134px; margin: 0 auto 12px; color: var(--chat); }
+.spell-picks { display: flex; align-items: center; gap: 3px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+.spell-picks span { font-size: 13px; color: var(--ink-3); margin-right: 5px; }
+.spell-picks button { font: 500 17px/1.1 var(--book-face); color: var(--chat); padding-inline: 7px; }
+.spell-picks button:hover { background: var(--chat-bg); }
+@media (min-width: 960px) and (min-height: 550px) {
+  .new-spell .messages-scroll { flex: 1.25 1 auto; max-height: 55%; align-items: end; }
+  .new-spell .messages-container { padding-bottom: 8px; }
+  .new-spell::after { content:""; display:block; flex: 1 1 auto; }
+  .new-spell .composer-input { min-height: 53px; }
+}
+@media (max-height: 530px) {
+  .empty-stage { padding-block: 0; }
+  .empty-stage h1 { font-size: 24px; }
+  .wand-flourish, .spell-picks { display: none; }
+  .new-spell .messages-scroll { align-items: start; }
+  .messages-container { padding-block: 10px; }
+}
+@media (max-width: 360px) {
+  .desk-title { font-size: 19px; }
+  .spell-picks span { width: 100%; }
+}
+
+.composer-wrap { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); max-height: calc(var(--vv-height) - 90px); overflow-y: auto; }
+.composer { background: var(--surface); min-height: 0; padding: 11px; gap: 8px; border-radius: 20px; box-shadow: 0 4px 20px rgb(15 44 55 / 7%); }
+.composer:focus-within { border-color: var(--chat-border); box-shadow: 0 0 0 2px var(--chat-bg), 0 4px 22px rgb(15 44 55 / 7%); }
+.composer .bar-icon-btn:not(.recording,.connecting,.finalizing) { border: none; background: transparent; }
+.composer .bar-icon-btn:not(.recording,.connecting,.finalizing):hover { background: var(--surface-subtle); }
+.composer [data-tray] b { position: absolute; top: -2px; right: -1px; }
+.composer [data-tray] span, .composer [data-book] span { display: none; }
+.composer .wand-icon { width: 19px; height: 19px; }
+.btn-send { width: auto; max-width: none; padding-inline: 15px; }
+.btn-send:disabled { opacity: 1; background: var(--surface-subtle); color: var(--ink-3); border: none; }
+.btn-send svg { width: 15px; }
+@media (max-width: 530px) {
+  .composer-bar, .composer-bar-left, .composer-bar-right { gap: 2px; }
+  .btn-send { padding-inline: 10px; }
+  .composer-bar:has(.btn-stop:not(.hidden)) .btn-send span { display: none; }
+  .composer-bar:has(.btn-stop:not(.hidden)) .btn-stop,
+  .composer-bar:has(.btn-stop:not(.hidden)) .btn-queue { padding-inline: 8px; }
+  .composer-bar:has(.btn-stop:not(.hidden)) .bar-icon-btn { min-width: 37px; width: 37px; }
+}
+@media (max-width: 384px) {
+  .btn-send span { display: none; }
+  .composer-bar:has(.btn-stop:not(.hidden)) .bar-icon-btn { min-width: 32px; width: 32px; }
+  .composer-bar .btn-stop { min-width: 30px; }
+  .composer-bar .btn-send { min-width: 34px; }
+}
+
+/* The mirror has the same font, dimensions, wrapping and scroll as the
+   textarea. Only its ink and underlines show through the paper. */
+.spell-frame { min-width: 0; min-height: 29px; position: relative; overflow: hidden; }
+.spell-frame .composer-input, .spell-mirror {
+  display: block;
+  box-sizing: border-box;
+  padding: 2px 5px;
+  border: 0;
+  font: 400 16px/1.5 var(--font-sans);
+  letter-spacing: normal;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+  text-align: start;
+  tab-size: 8;
+  scrollbar-width: none;
+  margin: 0;
+}
+.spell-frame .composer-input { position: relative; height: 100%; }
+.spell-mirror { color: transparent; position: absolute; inset: 0; overflow: hidden; pointer-events: none; user-select: none; }
+.spell-mirror mark { color: inherit; border-radius: 4px; background: transparent; }
+mark.aside { background: color-mix(in srgb, var(--surface-subtle), transparent 30%); }
+mark.persistent { background: color-mix(in srgb, var(--chat-bg), var(--surface-subtle)); }
+mark.new { background: var(--gold-bg); }
+mark.operator, mark.boundary { background: var(--surface-subtle); }
+mark.charm { background: var(--chat-bg); }
+/* The native editor owns the caret, selection and undo. Only transfer its ink
+   to the mirror when a passage needs italics. Leave IME and forced colors alone. */
+@media not (forced-colors: active) {
+  .spell-mirror.show-ink { color: var(--ink); }
+  /* The tangent is already quieter than the spell. Leave room for lighter
+     italics without reducing contrast on the words he needs to read. */
+  .sent-notes:has(.implicit),
+  .tangent + .writing-row:not(:focus-within) .spell-mirror.show-ink {
+    color: color-mix(in srgb, var(--ink) 65%, var(--ink-2));
+  }
+  .spell-frame .spell-mirror.show-ink + .composer-input {
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    caret-color: var(--ink);
+  }
+}
+
+/* These are still the author's own letters. Keep them inline and selectable. */
+.word-ink[data-feedback] { cursor: pointer; user-select: text; -webkit-user-select: text; }
+.word-ink.aside { color: var(--ink-2); }
+.word-ink.persistent { color: var(--raw); }
+.word-ink.operator, .word-ink.boundary { color: var(--ink-2); }
+.word-ink.charm { color: var(--chat); font-weight: 610; }
+.word-ink.new { color: var(--gold-text); font-weight: 610; }
+:is(mark,.word-ink).dictated { box-shadow: inset 0 -1px 0 #6196d3; }
+:is(mark,.word-ink).edited { box-shadow: inset 0 -1px 0 var(--chat); }
+:is(mark,.word-ink).keep { text-decoration: underline dotted var(--ink-3); text-underline-offset: 3px; }
+:is(mark,.word-ink).warn { text-decoration: underline dotted var(--warn) 1.7px; text-underline-offset: 3px; }
+.word-ink.implicit, .spell-mirror.show-ink mark.implicit {
+  background: transparent;
+  color: var(--ink-2);
+  font-style: italic;
+  font-weight: 400;
+}
+.spell-mirror mark.implicit { background: transparent; }
+.spell-hints { display: flex; gap: 5px; flex-shrink: 0; overflow: auto hidden; scrollbar-width: none; }
+.spell-hints:empty { display: none; }
+.spell-hints button {
+  border: 0;
+  background: var(--chat-bg);
+  color: var(--chat);
+  font-size: 12.5px;
+  font-weight: 540;
+  min-height: 31px;
+  border-radius: 8px;
+  padding-inline: 9px;
+  flex-shrink: 0;
+  max-width: 90%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.spell-hints button.teach, .spell-hints button.soft-warn { color: var(--gold-text); background: var(--gold-bg); }
+.spell-hints button.voice, .spell-hints button.flip { background: var(--surface-subtle); color: var(--ink-2); }
+.spell-hints button.reading { background: transparent; color: var(--ink-2); font-style: italic; }
+.spell-hints button.readings { background: var(--chat); color: var(--surface); }
+@media (max-height: 520px) {
+  .spell-frame .composer-input { max-height: 26dvh; }
+}
+
+/* The two cursors are independent. The tangent belongs to the paper and
+   stays visible even when either field scrolls. */
+.writing-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  flex: none;
+}
+.writing-row .spell-frame { grid-column: 1; grid-row: 2; min-width: 0; }
+/* Suggestions appear above the active row so its microphone stays in reach. */
+.writing-row .spell-hints { grid-column: 1/-1; grid-row: 1; }
+.writing-row .btn-mic { grid-column: 2; grid-row: 2; align-self: end; color: var(--chat); }
+.writing-row .btn-mic.recording { color: white; }
+.writing-row .btn-mic:disabled { opacity: .5; }
+/* Keep the warning outside the scrolling text and its matching ink layer. */
+.writing-row:has(> .spell-caution) {
+  --amber: #ffcb47;
+  border: 2px solid var(--amber);
+  border-radius: 10px;
+}
+.spell-caution {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: var(--amber);
+  color: #241900;
+  border-radius: 7px 7px 0 0;
+  padding: 2px 4px 4px;
+  font: 850 14px/1.25 var(--font-sans);
+  letter-spacing: .055em;
+  cursor: text;
+  user-select: none;
+}
+.spell-caution::before { content: "⚠︎" / ""; font: bold 17px/1 var(--font-sans); }
+.spell-caution ~ .spell-hints { grid-row: 2; }
+.spell-caution ~ .spell-frame, .spell-caution ~ .btn-mic { grid-row: 3; }
+.spell-caution ~ .spell-frame .composer-input { scroll-margin-block-start: 50px; }
+.writing-row .spell-frame .composer-input {
+  overflow-y: auto;
+  /* As tall as whole lines, so none is ever cut in half above the tangent. */
+  --tall: clamp(38px, calc(var(--vv-height) * .17), 160px);
+  max-height: var(--tall);
+  max-height: calc(round(down, var(--tall), 1lh) + 4px);
+}
+.tangent + .writing-row .composer-input { color: var(--ink-2); }
+.writing-row:focus-within .composer-input { color: var(--ink); }
+.tangent {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--chat);
+  margin: -6px 6px;
+  font: 500 19px/18px var(--book-face);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tangent::after { content: ""; height: 1px; background: var(--border); flex: 1; }
+.sent-tangent { display: block; font: 400 17px/1.1 var(--book-face); color: var(--chat); }
+.sent-spell + .sent-tangent { margin-top: 5px; }
+/* Only the actual ( travels with a selection or another quote. */
+.sent-tangent:has(+ .sent-notes) { display: flex; align-items: center; gap: 7px; }
+.sent-tangent:has(+ .sent-notes)::before {
+  content: "Ramble";
+  order: 1;
+  color: var(--ink-2);
+  font: 550 12px/1.25 var(--font-sans);
+}
+.sent-tangent:has(+ .sent-notes)::after { content: ""; order: 2; height: 1px; flex: 1; background: var(--chat-border); }
+.live-spell {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  border-left: 2px solid var(--chat);
+  margin: 0 3px;
+  padding-left: 10px;
+  color: var(--ink-2);
+}
+#jumpToSpell {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  min-height: 44px;
+  align-content: center;
+  gap: 3px;
+  background: none;
+  padding: 0;
+  border: 0;
+  text-align: left;
+}
+.live-agent { display: flex; align-items: center; gap: 7px; font: 600 12px/1.25 var(--font-sans); color: var(--chat); }
+.live-agent, #agentWork, #workingWords { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#workingWords { font: 500 16px/1.25 var(--book-face); }
+#jumpToSpell:hover #workingWords { text-decoration: underline; }
+#escapeSpell, .sent-escape {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  background: var(--chat-bg);
+  color: var(--chat);
+  border: 1px solid var(--chat-border);
+  border-radius: 11px;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 6px 12px;
+}
+#escapeSpell { min-height: 42px; }
+#escapeSpell:disabled { opacity: .6; }
+#escapeSpell:hover { border-color: currentColor; }
+#escapeSpell kbd, .sent-escape kbd { font: 600 18px/1 var(--font-mono); }
+@media (max-height: 550px), (max-width: 520px) {
+  .composer:has(.order) .writing-row .composer-input, body.kb-open .writing-row .composer-input {
+    --tall: clamp(33px, calc(var(--vv-height) * .11), 104px);
+  }
+  .new-spell .writing-row .composer-input { min-height: 28px; }
+  .composer-wrap:has(.live-spell:not([hidden])) .composer { padding-block: 6px; }
+}
+
+/* A return spell and the quieter words that follow its opening parenthesis. */
+.spell-card { padding: 19px 20px 8px; border-radius: 16px; background: var(--bg); border: 1px solid var(--border); }
+.spell-lines { font: 500 clamp(19px, 1.65vw, 22px)/1.45 var(--book-face); letter-spacing: -.008em; overflow-wrap: anywhere; }
+.spell-line { padding: 1px 4px; margin: 0 -4px; border-radius: 5px; cursor: pointer; }
+.spell-line:hover, .spell-line:focus-visible { background: var(--chat-bg); color: var(--chat); }
+.spell-line code { font-size: .85em; }
+.spell-line.quoted { margin-left: 2px; padding-left: 13px; border-left: 2px solid var(--chat-border); border-radius: 0 5px 5px 0; font-size: .9em; color: var(--ink-2); }
+.stanza-space { height: .85em; }
+.spell-actions, .sent-origins, .word-actions { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.spell-actions { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--border); margin-inline: -6px; }
+.spell-actions button { min-height: 38px; }
+.spell-actions button[data-quote-spell] { color: var(--chat); font-weight: 650; }
+.spell-actions button:last-child { margin-left: auto; }
+.spell-actions .wand-icon { width: 16px; height: 16px; }
+.spell-card + .spell-notes { margin-top: 16px; }
+.spell-notes > :last-child { margin-bottom: 0; }
+.spell-notes > :first-child { margin-top: 0; }
+.reply-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 36px; margin: 3px 0 -2px; }
+.quote-line { flex: none; font-size: 12px; margin-left: -8px; color: var(--ink-3); }
+.live-now { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 12.5px; font-weight: 500; color: var(--ink-2); }
+.live-now span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sent-spell, .sent-notes { display:block; }
+.sent-spell { font-weight: 560; }
+.sent-notes { margin-top: 4px; color: var(--ink-2); }
+.sent-quote { margin: 9px 0; padding: 1px 0 1px 11px; border-left: 2px solid var(--chat-border); font-size: .93em; font-weight: 400; color: var(--ink-2); }
+.sent-quote.first { margin-top: 1px; }
+.sent-quote.last { margin-bottom: 1px; }
+.sent-origins { justify-content: end; gap: 2px; }
+.sent-origins button { font-size: 12px; min-height: 29px; }
+@media (max-width: 440px) {
+  .spell-card { padding: 15px 14px 6px; }
+  .spell-actions { gap: 0; }
+  .spell-actions button { padding: 0 6px; gap: 4px; }
+}
+@media (max-width: 360px) {
+  .spell-actions button { font-size: 12px; }
+  .spell-actions button[data-quote-spell] svg { display: none; }
+}
+
+#orderDeck { display: flex; flex-direction: column; min-height: 38px; }
+.order-scroll { min-height: 0; max-height: min(34dvh, 310px); overflow-y: auto; overscroll-behavior: contain; }
+.order-header, .order-tools { display: flex; align-items: center; gap: 0; }
+.order-header { justify-content: space-between; }
+#orderDeck .order-header button { color: var(--chat); font-weight: 650; }
+[data-collapse] { min-width: 0; white-space: nowrap; }
+[data-collapse][aria-expanded="true"] [data-reply-kinds] { display: none; }
+[data-reply-kinds] { overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); font-weight: 500; }
+.order-header [data-fresh] { flex: none; }
+[data-collapse][aria-expanded="false"] svg { transform: rotate(-90deg); }
+.order { background: var(--bg); border-radius: 12px; padding: 3px 6px 7px; }
+.order + .order { margin-top: 6px; }
+#orderDeck .order-tools button { font-size: 12px; min-height: 32px; padding: 1px 8px; }
+.order-tools [data-why] { margin-right: auto; min-width: 0; }
+.order-tools [data-why] span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#orderDeck .wand-icon { height: 15px; width: 15px; }
+.order blockquote, #wandDialog blockquote {
+  margin: 2px 7px 8px;
+  padding-left: 11px;
+  border-left: 2px solid var(--chat-border);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 400 16px/1.42 var(--book-face);
+}
+.order blockquote { max-height: calc(4 * 1.42em); overflow: auto; }
+body.kb-open .order blockquote { max-height: calc(2 * 1.42em); }
+/* Where a deck or a long quote goes on, its edge fades, so no line is sliced. Tied to the scroll, not to time. */
+@property --above { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --below { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes above { to { --above: 20px; } }
+@keyframes below { from { --below: 20px; } }
+.order-scroll, .order blockquote {
+  mask-image: linear-gradient(transparent, #000 var(--above), #000 calc(100% - var(--below)), transparent);
+  animation: above linear both, below linear both !important;
+  animation-timeline: scroll(self) !important;
+  animation-range: 0 20px, calc(100% - 20px) 100% !important;
+}
+.order .tangent { margin-block: 0; }
+.order .composer-input { min-height: 28px; scroll-margin-block: 20px; }
+#orderDeck [data-quote-mic] { min-width: 39px; color: var(--chat); }
+#orderDeck [data-quote-mic].recording { background: var(--live); color: white; }
+#quoteSelection, #wandNotice {
+  position: fixed;
+  z-index: 65;
+  background: var(--toast-bg);
+  color: var(--toast-ink);
+  border-radius: 11px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+#quoteSelection { display: flex; }
+#quoteSelection button { height: 40px; border: 0; padding: 0 13px; font-size: 13px; font-weight: 550; background: transparent; }
+#quoteSelection button + button { border-left: 1px solid var(--toast-btn-bg); }
+#quoteSelection button:hover { background: var(--toast-btn-bg); }
+#wandNotice { left: 50%; transform: translateX(-50%); top: calc(70px + env(safe-area-inset-top, 0px)); padding: 10px 16px; font-size: 14px; text-align: center; }
+
+#wandDialog {
+  color: var(--ink);
+  border: 1px solid var(--border);
+  padding: 0;
+  max-width: min(540px, 100vw);
+  width: 100%;
+  border-radius: 21px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sheet);
+}
+#wandDialog::backdrop { background: var(--sheet-backdrop); backdrop-filter: blur(2px); }
+.wand-panel { display: flex; flex-direction: column; max-height: min(85dvh, var(--vv-height), 720px); }
+.wand-panel header { padding: 14px 16px 14px 20px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); }
+.wand-panel header button { width: 34px; height: 34px; border: 0; border-radius: 50%; display: grid; place-items: center; font-size: 23px; line-height: 1; background: var(--surface-subtle); flex: none; }
+.wand-panel h2 { margin: 0 auto 0 0; font: 550 24px/1.2 var(--book-face); letter-spacing: -.025em; overflow-wrap: anywhere; }
+.wand-scroll { overflow: auto; padding: 18px 21px 24px; overscroll-behavior: contain; overflow-wrap: anywhere; }
+.wand-scroll input, .wand-scroll textarea { width: 100%; border-radius: 11px; border: 1px solid var(--border-strong); padding: 11px; font: 400 16px/1.35 var(--font-sans); background: var(--bg); }
+.wand-scroll textarea { resize: vertical; min-height: 120px; margin-bottom: 10px; }
+.wand-scroll audio { max-width: 100%; margin-block: 5px; }
+.wand-scroll .book-error { color: var(--danger); }
+.wand-meta { color: var(--ink-2); font-size: 13px; }
+.word-actions { margin-block: 12px; gap: 7px; }
+.word-actions button { font-weight: 600; background: var(--surface-subtle); }
+.word-actions button:first-child { color: var(--chat); background: var(--chat-bg); }
+#wandDialog blockquote { margin: 12px 0; font-size: 18px; }
+.wand-scroll h3 { margin: 16px 0 7px; font-size: 14px; font-weight: 620; }
+.word-copy { font-size: 15px; white-space: pre-wrap; margin: 7px 0 13px; line-height: 1.55; }
+.book-list { margin-top: 10px; }
+.book-list button, .pick-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 6px;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  font: 500 18px/1.35 var(--book-face);
+  background: transparent;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.book-list button span { margin-right: auto; }
+.book-list small { font: 500 12px var(--font-sans); color: var(--gold-text); }
+.book-list .wand-icon { color: var(--ink-3); }
+.book-list button:hover, .pick-line:hover { background: var(--chat-bg); }
+.pick-line { display: block; font: 400 15px/1.5 var(--font-sans); white-space: pre-wrap; }
+.why-list { list-style: none; padding: 0; margin: 0; }
+.why-list li, .tray-quote { padding: 14px 0; border-top: 1px solid var(--border); }
+.tray-quote:first-child { border-top: 0; padding-top: 0; }
+.tray-empty { text-align: center; padding: 28px; color: var(--ink-2); }
+.tray-empty svg { width: 29px; height: 29px; }
+@media (max-width: 600px) {
+  #wandDialog { max-width: 100%; margin: auto 0 0; border-radius: 21px 21px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+.voice-clip { margin: 10px 0; padding: 9px 12px 6px; border-radius: 15px; background: var(--surface-subtle); }
+.voice-clip audio { width: 100%; }
+.wave-strip { display: flex; align-items: center; gap: 12px; color: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.wave-strip svg { flex: 1; width: 100%; min-width: 0; height: 36px; color: var(--chat); }
+@media (max-width: 380px) {
+  .desk-header { padding-inline: 12px; gap: 6px; }
+  .desk-brand { gap: 6px; }
+  .desk-brand .brand-mark { width: 30px; height: 30px; }
+  .desk-title { font-size: 19px; }
+  .desk-header .mac-pill { padding-inline: 7px; }
+}
+@media (max-width: 359px) {
+  .composer-wrap { padding-inline: 7px; }
+  .composer { padding-inline: 7px; }
+  .spell-actions button { padding-inline: 5px; }
+}
+@media (max-height: 500px) {
+  .composer-wrap { overflow: auto; padding-block: 4px; }
+  .order-scroll { max-height: min(27dvh, 140px); }
+}
+
+.word-ink.rewrite:not(.keep,.implicit) { text-decoration: underline dotted var(--chat); text-underline-offset: 3px; }
+.word-changes { overflow-wrap: anywhere; }
+.change-nav { display: flex; flex-wrap: wrap; gap: 7px; padding: 12px 0; }
+.change-nav button { color: var(--chat); border: 1px solid var(--chat-border); border-radius: 8px; padding: 8px 10px; }
+.change-nav button:disabled { opacity: .45; }
+.change-preview { border-left: 3px solid var(--ink-3); padding: 6px 12px; white-space: pre-wrap; font-size: 16px; line-height: 1.45; }
+.change-preview.changed { border-color: var(--chat); }
+.change-list { margin-top: 18px; }
+.change-list section { padding: 10px 0; border-top: 1px solid var(--border); }
+.change-list button { display: flex; width: 100%; gap: 10px; align-items: baseline; text-align: left; font: inherit; color: inherit; padding: 6px 0; }
+.change-pair { display: grid; gap: 4px; min-width: 0; white-space: pre-wrap; }
+.change-pair strong, .choice { color: var(--chat); }
+.choice { border-radius: 50%; min-width: 26px; text-align: center; line-height: 26px; background: var(--surface-subtle); }
+.change-list [aria-pressed=true] .choice { color: var(--surface); background: var(--chat); }
+.change-list [aria-pressed=true] .change-pair span { text-decoration: line-through; color: var(--ink-2); }
+.change-list section p { font-size: 14px; line-height: 1.45; margin: 4px 0 5px 36px; color: var(--ink-2); }
+@media (prefers-reduced-motion:no-preference) {
+  .change-list .choice, .change-preview { transition: color .2s, background-color .2s, border-color .2s; }
+}
