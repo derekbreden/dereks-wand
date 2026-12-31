@@ -260,7 +260,11 @@ export class CodexAppServerClient {
 const serverClient = new CodexAppServerClient();
 
 export function closeServer() {
+  // A caller removing a disposable home must wait for the last SQLite writes.
+  const child = serverClient.child;
+  const stopped = child && new Promise(resolve => child.once('close', resolve));
   serverClient.close();
+  return stopped;
 }
 
 export async function setTitle(sessionId, title = '') {

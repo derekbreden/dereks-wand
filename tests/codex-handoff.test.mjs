@@ -43,10 +43,9 @@ test('Codex hands the original room one copy and Stop only removes the waiting c
   process.env.HOME = process.env.CODEX_HOME = home;
   const owner = await import('../server/engines/codex.mjs?owner');
   const wand = await import('../server/engines/codex.mjs?wand');
-  t.after(() => {
+  t.after(async () => {
     release.resolve();
-    owner.closeServer();
-    wand.closeServer();
+    await Promise.all([owner.closeServer(), wand.closeServer()]);
     model.closeAllConnections();
     model.close();
     for (const [key, value] of Object.entries(saved)) {
