@@ -10,6 +10,8 @@
 // and an unfinished mark waits for the rest of itself. So what is streamed is
 // always, letter for letter, what is shown when the room is opened again.
 
+import { macZone, sameClock } from '../clock.mjs';
+
 const MORE = Symbol('more');
 const MARKERS = '(?:[-*+]|\\d{1,9}[.)])[ \\t]+(?:\\[[ xX]\\][ \\t]+)?';
 const ONLY_MARKERS = new RegExp(`^(?:[ \\t]*>)*[ \\t]*(?:${MARKERS})*$`);
@@ -910,31 +912,43 @@ export function plainTool(tool = {}) {
   return { ...rest, name, ...(detail && detail.toLowerCase() !== name.toLowerCase() ? { detail } : {}) };
 }
 
+// "You've hit your 5-hour limit · resets 8am (America/Chicago) · out of usage credits"
 // "You've hit your Fable limit · resets Dec 30 at 4am (America/Phoenix). Switch to another model, or …"
-// One model running out leaves the others. A week or a session running out leaves only the wait.
+// Say which limit it was: a week, five hours and one model are three meters,
+// and a full one beside two that look empty reads to him as being shut out.
+// One model running out leaves the others. A week or five hours running out
+// leaves the wait, or usage credits when he has any, so say when he has none.
 const USED_UP = /^You.ve hit your (?:([^·\n]{1,40}?) )?limit\b(?: for ([\w-]+(?:\.[\w-]+)*(?: [\w-]+(?:\.[\w-]+)*)?))?/i;
 const BACK_AT = /(?:resets|try again at)(?: ([A-Z][a-z]{2} \d{1,2})(?:st|nd|rd|th)?(?:, \d{4})?)?(?: at|,)? (\d{1,2}(?::\d\d)?) ?([ap])m\b(?: \(([\w/+-]+)\))?/i;
 
-function usedUp(text, who) {
+const NO_CREDITS = /\bout of (usage credits|extra usage)\b/i;
+
+function usedUp(text, who, clock) {
   const [hit, kind = '', named = ''] = USED_UP.exec(text) || [];
   if (!hit) return '';
   const model = named || (/^(?:weekly|usage|session|\d.*|.*(?:org|monthly|daily).*)$/i.test(kind) ? '' : kind);
+  const stretch = /^(?:\d+[- ]hour|session)$/i.test(kind) ? kind.toLowerCase().replace(' ', '-') : '';
   const [back, day, hour, half, zone] = BACK_AT.exec(text) || [];
-  const away = zone && zone !== new Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const spent = model ? `You’ve used up your ${model}.` : /^weekly$/i.test(kind) ? `You’ve used up this week’s ${who}.` : `You’ve used up your ${who} for now.`;
+  // The Mac's clock now, and by what it reads rather than what the zone is called.
+  const away = zone && !sameClock(zone, clock || macZone());
+  const spent = model ? `You’ve used up your ${model}`
+    : /^weekly$/i.test(kind) ? `You’ve used up this week’s ${who}`
+    : stretch ? `You’ve used up ${who}’s ${stretch} limit`
+    : `You’ve used up your ${who} for now`;
+  const credits = model ? '' : NO_CREDITS.exec(text)?.[1].toLowerCase();
   const when = back ? ` It’s back ${day ? `${day} ` : ''}at ${hour.replace(/:00$/, '')} ${half.toLowerCase()}m${away ? ` in ${zone.split('/').pop().replace(/_/g, ' ')}` : ''}.` : '';
-  return `${spent}${when}${model ? ' Another model can go on from here.' : ''}`;
+  return `${spent}${credits ? ` and you’re out of ${credits}` : ''}.${when}${model ? ' Another model can go on from here.' : ''}`;
 }
 
 /** An error in words he can act on. */
-export function plainError(message, engine = '') {
+export function plainError(message, engine = '', clock = '') {
   let text = String(message?.message ?? message ?? '').replace(/\x1b\[[0-9;]*m/g, '').trim();
   const who = { claude: 'Claude', codex: 'Codex', antigravity: 'Antigravity' }[engine] || 'The agent';
   if (!text) return `${who} stopped without saying why.`;
   const inner = /"message"\s*:\s*"((?:[^"\\]|\\.)+)"/.exec(text);
   if (inner) { try { text = JSON.parse(`"${inner[1]}"`); } catch { text = inner[1]; } }
   text = text.replace(/^(?:Error:\s*)+/i, '').replace(/^API Error:?\s*(?:\d{3}\b)?[\s:·-]*/i, '').trim() || text;
-  const spent = usedUp(text, who);
+  const spent = usedUp(text, who, clock);
   if (spent) return spent;
   if (/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ENETUNREACH|ETIMEDOUT|fetch failed|Unable to connect|Can.t reach the API|check your internet|Connection error|network (?:error|connection)|socket hang up|stream disconnected/i.test(text)) {
     return `The Mac lost its internet connection, so ${who === 'The agent' ? 'the agent' : who} stopped.`;

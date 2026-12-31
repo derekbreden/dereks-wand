@@ -9,6 +9,7 @@ import { after, describe, it } from 'node:test';
 import { promisify } from 'node:util';
 
 import { createThinkServer } from '../server/app.mjs';
+import { dayAndTime, macZone, sameClock } from '../server/clock.mjs';
 import {
   cleanReply, createReplyStream, plainError, plainPreview, plainTitle, plainTool, readReply, scratchFolder,
 } from '../server/engines/glass.mjs';
@@ -292,15 +293,57 @@ describe('Everything else that is read on the glass', () => {
       ["API Error: Can't reach the API server — check your internet or DNS (ENOTFOUND)", 'claude', 'The Mac lost its internet connection, so Claude stopped.'],
       ['agy acp RPC timeout: session/new', 'antigravity', 'Antigravity took too long to start, so your order never reached it.'],
       ['API Error: 529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}', 'claude', 'Claude is overloaded right now. Try again in a minute.'],
-      ["You've hit your weekly limit · resets Dec 23, 5am · out of usage credits", 'claude', 'You’ve used up this week’s Claude. It’s back Dec 23 at 5 am.'],
+      ["You've hit your weekly limit · resets Dec 23, 5am · out of usage credits", 'claude', 'You’ve used up this week’s Claude and you’re out of usage credits. It’s back Dec 23 at 5 am.'],
       ["You've hit your weekly limit · resets 5am", 'claude', 'You’ve used up this week’s Claude. It’s back at 5 am.'],
-      ["You've hit your weekly limit · resets Dec 23 at 5am (Pacific/Kiritimati) · out of usage credits", 'claude', 'You’ve used up this week’s Claude. It’s back Dec 23 at 5 am in Kiritimati.'],
+      ["You've hit your weekly limit · resets Dec 23 at 5am (Pacific/Kiritimati) · out of usage credits", 'claude', 'You’ve used up this week’s Claude and you’re out of usage credits. It’s back Dec 23 at 5 am in Kiritimati.'],
       ["You've hit your Fable limit · resets Dec 30 at 4am. Switch to another model, or manage usage credits at https://example.com/usage?from=limit, to continue.", 'claude', 'You’ve used up your Fable. It’s back Dec 30 at 4 am. Another model can go on from here.'],
       ["You've hit your usage limit for GPT-6.3-Astra. Switch to another model now, or try again at 3:14 PM.", 'codex', 'You’ve used up your GPT-6.3-Astra. It’s back at 3:14 pm. Another model can go on from here.'],
       ["You've hit your usage limit. Visit https://example.com/usage to purchase more credits or try again at Dec 30th, 2026 4:00 AM.", 'codex', 'You’ve used up your Codex for now. It’s back Dec 30 at 4 am.'],
       ['', 'codex', 'Codex stopped without saying why.'],
     ];
     for (const [raw, engine, shown] of errors) assert.equal(plainError(raw, engine), shown);
+  });
+
+  it('names the limit that ran out, and tells the time by the Mac’s clock now', () => {
+    // Five hours, a week and one model are three meters. “For now” beside a
+    // week at 9% read to him as being shut out with no reason given.
+    const fiveHours = "You've hit your 5-hour limit · resets 8am (America/Chicago) · out of usage credits";
+    const shown = 'You’ve used up Claude’s 5-hour limit and you’re out of usage credits. It’s back at 8 am.';
+    assert.equal(plainError(fiveHours, 'claude', 'America/Chicago'), shown);
+    // Another name for the same clock is not a place away.
+    assert.equal(plainError(fiveHours, 'claude', 'US/Central'), shown);
+    assert.equal(plainError(fiveHours, 'claude', 'America/Denver'), shown.replace('8 am.', '8 am in Chicago.'));
+    assert.equal(plainError("You've hit your 5-hour limit · resets 8am", 'claude'), 'You’ve used up Claude’s 5-hour limit. It’s back at 8 am.');
+    assert.equal(plainError("You've hit your session limit · resets 3pm", 'claude'), 'You’ve used up Claude’s session limit. It’s back at 3 pm.');
+  });
+
+  it('asks the Mac where it is each time, and never the hour the server started', () => {
+    const was = process.env.TZ;
+    const link = path.join(temp, 'localtime');
+    try {
+      // The server stays up while the Mac is carried across a zone line. The
+      // system moves its link, and the same running server reads the new zone.
+      delete process.env.TZ;
+      fs.symlinkSync('/var/db/timezone/zoneinfo/America/Denver', link);
+      assert.equal(macZone(link), 'America/Denver');
+      fs.rmSync(link);
+      fs.symlinkSync('/var/db/timezone/zoneinfo/America/Chicago', link);
+      assert.equal(macZone(link), 'America/Chicago');
+      // A zone set for this server by name comes first.
+      process.env.TZ = 'America/Denver';
+      assert.equal(macZone(link), 'America/Denver');
+      process.env.TZ = 'America/Chicago';
+      assert.equal(plainError("You've hit your 5-hour limit · resets 8am (America/Chicago)", 'claude'), 'You’ve used up Claude’s 5-hour limit. It’s back at 8 am.');
+    } finally {
+      fs.rmSync(link, { force: true });
+      if (was === undefined) delete process.env.TZ; else process.env.TZ = was;
+    }
+    assert.ok(sameClock('America/Chicago', 'US/Central'));
+    assert.ok(!sameClock('America/Chicago', 'Pacific/Kiritimati'));
+    assert.ok(!sameClock('America/Chicago', 'Not/AZone'));
+    const at = Date.UTC(2026, 11, 31, 9, 7);
+    assert.match(dayAndTime(at, 'America/Chicago'), /^Dec 31, 2026, 3:07\sAM$/);
+    assert.match(dayAndTime(at, 'America/Denver'), /^Dec 31, 2026, 2:07\sAM$/);
   });
 });
 

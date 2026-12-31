@@ -1,8 +1,7 @@
 // The same words, here and in another order. Repetition is evidence, never
 // permission to leave the words out. No fragments of another room are copied.
 import { createHash } from 'node:crypto';
-
-const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+import { dayAndTime } from './clock.mjs';
 
 // Match whole words in a single stretch of his prose. Three substantial
 // words or a complete short order, ignoring case and space between words.
@@ -78,7 +77,7 @@ export function createRepeats(db) {
       for (const { start, end, time } of hits.slice(0, 64)) {
         if (tokens.some(t => t.word && t.start === start && t.end === end)) continue;
         tokens.push(repeatMark(start, end, time
-          ? 'You also wrote these words on ' + date.format(time) + '.'
+          ? 'You also wrote these words on ' + dayAndTime(time) + '.'
           : 'You used these same words earlier in this message.'));
       }
       if (!tokens.length && !feedback?.warnings?.length) return;
